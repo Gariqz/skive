@@ -187,7 +187,10 @@ def sample_pid_libproc(pid: int):
     fds = 0
     fd_needed = libsystem.proc_pidinfo(pid, PROC_PIDLISTFDS, 0, None, 0)
     if fd_needed > 0:
-        fds = fd_needed // PROC_FDINFO_SIZE
+        fd_buf = ctypes.create_string_buffer(fd_needed)
+        fd_actual = libsystem.proc_pidinfo(pid, PROC_PIDLISTFDS, 0, fd_buf, fd_needed)
+        if fd_actual > 0:
+            fds = fd_actual // PROC_FDINFO_SIZE
 
     return {
         "phys_footprint_b": phys_b,
