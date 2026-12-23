@@ -385,7 +385,7 @@ public final class SkiveStore: ObservableObject {
     @Published public private(set) var authAccounts: [StoredAccountSummary] = []
     @Published public private(set) var isAuthenticating: Bool = false
     @Published public private(set) var authStatusMessage: String?
-    @Published public private(set) var providers: [ProviderDescriptor] = Self.fallbackDescriptors(from: .default)
+    @Published public private(set) var providers: [ProviderDescriptor] = SkiveStore.fallbackDescriptors(from: .default)
     @Published public private(set) var lastGeneratedAt: Date?
     @Published public private(set) var doctorReport: DoctorReport?
     @Published public private(set) var isRefreshing: Bool = false
