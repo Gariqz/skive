@@ -1,0 +1,911 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-12-23T05:38:15Z",
+  "methodology": {
+    "runs_per_target": 3,
+    "warmup_seconds": 15,
+    "sample_window_seconds": 60,
+    "sample_interval_ms": 500,
+    "accounting_scope": "Full recursive POSIX/Mach process tree via libproc proc_pid_rusage(RUSAGE_INFO_V2), PROC_PIDTASKINFO, and PROC_PIDLISTFDS",
+    "state_mode": "Unauthenticated cold-idle in isolated HOME/CFFIXED_USER_HOME/XDG_*/SKIVE_DATA_DIR per run with SKIVE_BENCH_NO_PROMPTS=1",
+    "skive_panel_trigger": "SKIVE_BENCH_EXPAND=1 opens FloatingPanel after 3.0s splash settle; unset keeps collapsed menu-bar state",
+    "session_manager": "Aqua",
+    "competitors_measured_at_utc": "2026-12-23T05:10:02Z",
+    "skive_measured_at_utc": "2026-12-23T05:38:15Z",
+    "fd_accounting_note": "Skive rows (run 51257225216) report exact open file descriptor counts via the 2-step PROC_PIDLISTFDS buffer query (8 FDs). Peer rows (run 51251964522) were captured prior to that patch, when passing buffer=NULL returned the XNU fd table allocation hint (fd_nfiles + 20 = 45 slots); peer FD values are flagged fd_exact=false and marked with a dagger rather than compared directly against Skive open FDs."
+  },
+  "environment": {
+    "os": "macOS 26.7.3",
+    "os_build": "25G342",
+    "arch": "arm64",
+    "cpu": "Apple M1 (Virtual)",
+    "physical_cores": 3,
+    "logical_cores": 3,
+    "ram_gb": 7.0
+  },
+  "targets": [
+    {
+      "slug": "skive-macos-collapsed",
+      "name": "Skive (Collapsed Idle)",
+      "repo": "Gariqz/skive",
+      "version": "v0.4.0",
+      "bundle_version": "0.4.0",
+      "stack": "SwiftUI + AppKit NSPanel + skive-cli",
+      "providers_supported": "15",
+      "highlight": true,
+      "measured_at_utc": "2026-12-23T05:38:15Z",
+      "sampler_methods": [
+        "libproc_rusage_v2"
+      ],
+      "artifact": {
+        "filename": "Skive-macOS-local.zip",
+        "url": "https://github.com/Gariqz/skive/releases/tag/v0.4.0",
+        "sha256": "fcf3bb2ad819443596cabac9574755d7ae469514717e12dc453d6269b3531f2b",
+        "download_bytes": 1910214,
+        "download_mb": 1.82,
+        "installed_bytes": 4511206,
+        "installed_mb": 4.3,
+        "file_count": 21
+      },
+      "summary": {
+        "total_samples": 299,
+        "phys_footprint_mb": {
+          "min": 14.236,
+          "median": 14.346,
+          "p95": 14.83,
+          "max": 14.845
+        },
+        "rss_mb": {
+          "min": 44.375,
+          "median": 47.109,
+          "p95": 48.625,
+          "max": 48.641
+        },
+        "idle_cpu_pct": {
+          "min": 0.004,
+          "median": 0.005,
+          "p95": 0.005,
+          "max": 0.005
+        },
+        "startup_cpu_ms": {
+          "min": 450.573,
+          "median": 522.724,
+          "p95": 622.682,
+          "max": 633.789
+        },
+        "processes": {
+          "min": 1,
+          "median": 1.0,
+          "p95": 1.0,
+          "max": 1
+        },
+        "threads": {
+          "min": 3,
+          "median": 4.0,
+          "p95": 5.0,
+          "max": 5
+        },
+        "fds": {
+          "min": 8,
+          "median": 8.0,
+          "p95": 10.0,
+          "max": 14
+        }
+      },
+      "runs": [
+        {
+          "run": 1,
+          "samples": 103,
+          "wall_ms": 60266.8,
+          "panel_state": "collapsed",
+          "startup_cpu_ms": 450.57,
+          "steady_cpu_ms": 9.66,
+          "idle_cpu_pct": 0.0053,
+          "phys_footprint_mb": {
+            "min": 14.799,
+            "median": 14.814,
+            "p95": 14.845,
+            "max": 14.845
+          },
+          "rss_mb": {
+            "min": 46.516,
+            "median": 48.547,
+            "p95": 48.641,
+            "max": 48.641
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 4,
+          "fds_median": 8
+        },
+        {
+          "run": 2,
+          "samples": 102,
+          "wall_ms": 60085.3,
+          "panel_state": "collapsed",
+          "startup_cpu_ms": 522.72,
+          "steady_cpu_ms": 7.74,
+          "idle_cpu_pct": 0.0043,
+          "phys_footprint_mb": {
+            "min": 14.314,
+            "median": 14.33,
+            "p95": 14.361,
+            "max": 14.361
+          },
+          "rss_mb": {
+            "min": 47.109,
+            "median": 47.156,
+            "p95": 47.219,
+            "max": 47.219
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 4,
+          "fds_median": 8
+        },
+        {
+          "run": 3,
+          "samples": 94,
+          "wall_ms": 60390.3,
+          "panel_state": "collapsed",
+          "startup_cpu_ms": 633.79,
+          "steady_cpu_ms": 9.06,
+          "idle_cpu_pct": 0.005,
+          "phys_footprint_mb": {
+            "min": 14.236,
+            "median": 14.299,
+            "p95": 14.408,
+            "max": 14.408
+          },
+          "rss_mb": {
+            "min": 44.375,
+            "median": 44.391,
+            "p95": 44.531,
+            "max": 44.531
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 4,
+          "fds_median": 8
+        }
+      ],
+      "fd_exact": true
+    },
+    {
+      "slug": "skive-macos-expanded",
+      "name": "Skive (Expanded Active)",
+      "repo": "Gariqz/skive",
+      "version": "v0.4.0",
+      "bundle_version": "0.4.0",
+      "stack": "SwiftUI + AppKit NSPanel + skive-cli",
+      "providers_supported": "15",
+      "highlight": true,
+      "measured_at_utc": "2026-12-23T05:38:15Z",
+      "sampler_methods": [
+        "libproc_rusage_v2"
+      ],
+      "artifact": {
+        "filename": "Skive-macOS-local.zip",
+        "url": "https://github.com/Gariqz/skive/releases/tag/v0.4.0",
+        "sha256": "fcf3bb2ad819443596cabac9574755d7ae469514717e12dc453d6269b3531f2b",
+        "download_bytes": 1910214,
+        "download_mb": 1.82,
+        "installed_bytes": 4511206,
+        "installed_mb": 4.3,
+        "file_count": 21
+      },
+      "summary": {
+        "total_samples": 289,
+        "phys_footprint_mb": {
+          "min": 21.127,
+          "median": 21.268,
+          "p95": 21.33,
+          "max": 21.518
+        },
+        "rss_mb": {
+          "min": 63.094,
+          "median": 63.281,
+          "p95": 63.344,
+          "max": 63.359
+        },
+        "idle_cpu_pct": {
+          "min": 0.016,
+          "median": 0.035,
+          "p95": 0.037,
+          "max": 0.037
+        },
+        "startup_cpu_ms": {
+          "min": 620.371,
+          "median": 762.103,
+          "p95": 803.325,
+          "max": 807.905
+        },
+        "processes": {
+          "min": 1,
+          "median": 1.0,
+          "p95": 1.0,
+          "max": 1
+        },
+        "threads": {
+          "min": 3,
+          "median": 5.0,
+          "p95": 5.0,
+          "max": 5
+        },
+        "fds": {
+          "min": 8,
+          "median": 8.0,
+          "p95": 10.0,
+          "max": 14
+        }
+      },
+      "runs": [
+        {
+          "run": 1,
+          "samples": 96,
+          "wall_ms": 60561.1,
+          "panel_state": "expanded",
+          "startup_cpu_ms": 807.91,
+          "steady_cpu_ms": 67.87,
+          "idle_cpu_pct": 0.0374,
+          "phys_footprint_mb": {
+            "min": 21.283,
+            "median": 21.299,
+            "p95": 21.33,
+            "max": 21.518
+          },
+          "rss_mb": {
+            "min": 63.266,
+            "median": 63.344,
+            "p95": 63.359,
+            "max": 63.359
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 5,
+          "fds_median": 8
+        },
+        {
+          "run": 2,
+          "samples": 97,
+          "wall_ms": 60540.4,
+          "panel_state": "expanded",
+          "startup_cpu_ms": 620.37,
+          "steady_cpu_ms": 63.99,
+          "idle_cpu_pct": 0.0352,
+          "phys_footprint_mb": {
+            "min": 21.127,
+            "median": 21.158,
+            "p95": 21.205,
+            "max": 21.205
+          },
+          "rss_mb": {
+            "min": 63.094,
+            "median": 63.125,
+            "p95": 63.234,
+            "max": 63.234
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 4,
+          "fds_median": 8
+        },
+        {
+          "run": 3,
+          "samples": 96,
+          "wall_ms": 60145.7,
+          "panel_state": "expanded",
+          "startup_cpu_ms": 762.1,
+          "steady_cpu_ms": 29.14,
+          "idle_cpu_pct": 0.0161,
+          "phys_footprint_mb": {
+            "min": 21.252,
+            "median": 21.268,
+            "p95": 21.299,
+            "max": 21.299
+          },
+          "rss_mb": {
+            "min": 63.234,
+            "median": 63.281,
+            "p95": 63.312,
+            "max": 63.312
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 5,
+          "fds_median": 8
+        }
+      ],
+      "fd_exact": true
+    },
+    {
+      "slug": "ai-usage-menubar",
+      "name": "AI Usage Menubar",
+      "repo": "burakgon/ai-usage-menubar",
+      "version": "v0.7.0",
+      "bundle_version": "0.7.0",
+      "stack": "SwiftUI + AppKit + Sparkle",
+      "providers_supported": "Multi-provider",
+      "highlight": false,
+      "measured_at_utc": "2026-12-23T05:10:02Z",
+      "sampler_methods": [
+        "libproc_rusage_v2"
+      ],
+      "artifact": {
+        "filename": "AI-Usage.dmg",
+        "url": "https://github.com/burakgon/ai-usage-menubar/releases/download/v0.7.0/AI-Usage.dmg",
+        "sha256": "69e2e6c8ff37ce56d44652b802badf75e192b7c2286d8355b53f13eb4b3feb45",
+        "download_bytes": 4877668,
+        "download_mb": 4.65,
+        "installed_bytes": 12947825,
+        "installed_mb": 12.35,
+        "file_count": 62
+      },
+      "summary": {
+        "total_samples": 304,
+        "phys_footprint_mb": {
+          "min": 15.08,
+          "median": 15.189,
+          "p95": 34.94,
+          "max": 34.971
+        },
+        "rss_mb": {
+          "min": 75.5,
+          "median": 75.703,
+          "p95": 98.484,
+          "max": 98.516
+        },
+        "idle_cpu_pct": {
+          "min": 0.002,
+          "median": 0.005,
+          "p95": 0.009,
+          "max": 0.009
+        },
+        "startup_cpu_ms": {
+          "min": 450.502,
+          "median": 611.616,
+          "p95": 1285.61,
+          "max": 1360.498
+        },
+        "processes": {
+          "min": 1,
+          "median": 1.0,
+          "p95": 1.0,
+          "max": 1
+        },
+        "threads": {
+          "min": 3,
+          "median": 3.0,
+          "p95": 5.0,
+          "max": 5
+        },
+        "fds": {
+          "min": 45,
+          "median": 45.0,
+          "p95": 45.0,
+          "max": 45
+        }
+      },
+      "runs": [
+        {
+          "run": 1,
+          "samples": 101,
+          "wall_ms": 60342.4,
+          "panel_state": null,
+          "startup_cpu_ms": 1360.5,
+          "steady_cpu_ms": 9.66,
+          "idle_cpu_pct": 0.0053,
+          "phys_footprint_mb": {
+            "min": 34.877,
+            "median": 34.893,
+            "p95": 34.971,
+            "max": 34.971
+          },
+          "rss_mb": {
+            "min": 98.031,
+            "median": 98.422,
+            "p95": 98.516,
+            "max": 98.516
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 4,
+          "fds_median": 45
+        },
+        {
+          "run": 2,
+          "samples": 103,
+          "wall_ms": 60098.7,
+          "panel_state": null,
+          "startup_cpu_ms": 450.5,
+          "steady_cpu_ms": 2.82,
+          "idle_cpu_pct": 0.0016,
+          "phys_footprint_mb": {
+            "min": 15.08,
+            "median": 15.189,
+            "p95": 15.189,
+            "max": 15.221
+          },
+          "rss_mb": {
+            "min": 75.516,
+            "median": 75.672,
+            "p95": 75.703,
+            "max": 75.766
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 3,
+          "fds_median": 45
+        },
+        {
+          "run": 3,
+          "samples": 100,
+          "wall_ms": 60157.0,
+          "panel_state": null,
+          "startup_cpu_ms": 611.62,
+          "steady_cpu_ms": 16.87,
+          "idle_cpu_pct": 0.0093,
+          "phys_footprint_mb": {
+            "min": 15.08,
+            "median": 15.127,
+            "p95": 15.268,
+            "max": 15.283
+          },
+          "rss_mb": {
+            "min": 75.5,
+            "median": 75.672,
+            "p95": 75.75,
+            "max": 75.797
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 3,
+          "fds_median": 45
+        }
+      ],
+      "fd_exact": false
+    },
+    {
+      "slug": "openusage",
+      "name": "OpenUsage",
+      "repo": "robinebers/openusage",
+      "version": "v0.8.2",
+      "bundle_version": "0.8.2",
+      "stack": "SwiftUI + AppKit + Sparkle",
+      "providers_supported": "Multi-provider",
+      "highlight": false,
+      "measured_at_utc": "2026-12-23T05:10:02Z",
+      "sampler_methods": [
+        "libproc_rusage_v2"
+      ],
+      "artifact": {
+        "filename": "OpenUsage-0.8.2.dmg",
+        "url": "https://github.com/robinebers/openusage/releases/download/v0.8.2/OpenUsage-0.8.2.dmg",
+        "sha256": "8992f3033bd542b5554898d9eae02b31e40bdc72c59cd093a885df2b41f1e3d6",
+        "download_bytes": 20848173,
+        "download_mb": 19.88,
+        "installed_bytes": 57518688,
+        "installed_mb": 54.85,
+        "file_count": 125
+      },
+      "summary": {
+        "total_samples": 286,
+        "phys_footprint_mb": {
+          "min": 20.94,
+          "median": 20.987,
+          "p95": 23.799,
+          "max": 23.846
+        },
+        "rss_mb": {
+          "min": 103.469,
+          "median": 103.578,
+          "p95": 106.859,
+          "max": 106.906
+        },
+        "idle_cpu_pct": {
+          "min": 0.003,
+          "median": 0.003,
+          "p95": 0.01,
+          "max": 0.011
+        },
+        "startup_cpu_ms": {
+          "min": 434.0,
+          "median": 514.003,
+          "p95": 522.008,
+          "max": 522.898
+        },
+        "processes": {
+          "min": 1,
+          "median": 1.0,
+          "p95": 1.0,
+          "max": 1
+        },
+        "threads": {
+          "min": 4,
+          "median": 5.0,
+          "p95": 6.0,
+          "max": 7
+        },
+        "fds": {
+          "min": 45,
+          "median": 45.0,
+          "p95": 45.0,
+          "max": 45
+        }
+      },
+      "runs": [
+        {
+          "run": 1,
+          "samples": 97,
+          "wall_ms": 60259.0,
+          "panel_state": null,
+          "startup_cpu_ms": 522.9,
+          "steady_cpu_ms": 5.3,
+          "idle_cpu_pct": 0.0029,
+          "phys_footprint_mb": {
+            "min": 23.752,
+            "median": 23.799,
+            "p95": 23.815,
+            "max": 23.846
+          },
+          "rss_mb": {
+            "min": 106.812,
+            "median": 106.859,
+            "p95": 106.875,
+            "max": 106.906
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 5,
+          "fds_median": 45
+        },
+        {
+          "run": 2,
+          "samples": 95,
+          "wall_ms": 60647.4,
+          "panel_state": null,
+          "startup_cpu_ms": 434.0,
+          "steady_cpu_ms": 19.57,
+          "idle_cpu_pct": 0.0108,
+          "phys_footprint_mb": {
+            "min": 20.94,
+            "median": 20.955,
+            "p95": 21.002,
+            "max": 21.002
+          },
+          "rss_mb": {
+            "min": 103.469,
+            "median": 103.516,
+            "p95": 103.578,
+            "max": 103.625
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 4,
+          "fds_median": 45
+        },
+        {
+          "run": 3,
+          "samples": 94,
+          "wall_ms": 60269.3,
+          "panel_state": null,
+          "startup_cpu_ms": 514.0,
+          "steady_cpu_ms": 6.02,
+          "idle_cpu_pct": 0.0033,
+          "phys_footprint_mb": {
+            "min": 20.971,
+            "median": 20.987,
+            "p95": 21.018,
+            "max": 21.018
+          },
+          "rss_mb": {
+            "min": 103.531,
+            "median": 103.578,
+            "p95": 103.594,
+            "max": 103.625
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 4,
+          "fds_median": 45
+        }
+      ],
+      "fd_exact": false
+    },
+    {
+      "slug": "claude-usage-tracker",
+      "name": "Claude Usage Tracker",
+      "repo": "hamed-elfayome/Claude-Usage-Tracker",
+      "version": "v3.5.0",
+      "bundle_version": "3.5.0",
+      "stack": "SwiftUI + AppKit + Sparkle",
+      "providers_supported": "1 (Claude)",
+      "highlight": false,
+      "measured_at_utc": "2026-12-23T05:10:02Z",
+      "sampler_methods": [
+        "libproc_rusage_v2"
+      ],
+      "artifact": {
+        "filename": "Claude-Usage.zip",
+        "url": "https://github.com/hamed-elfayome/Claude-Usage-Tracker/releases/download/v3.5.0/Claude-Usage.zip",
+        "sha256": "14ce3e84d7bf0133c934cc82ae781d8df6b4a49cbec487646391c08a7d40ed5c",
+        "download_bytes": 11241797,
+        "download_mb": 10.72,
+        "installed_bytes": 47803327,
+        "installed_mb": 45.59,
+        "file_count": 98
+      },
+      "summary": {
+        "total_samples": 285,
+        "phys_footprint_mb": {
+          "min": 22.346,
+          "median": 23.049,
+          "p95": 23.815,
+          "max": 23.83
+        },
+        "rss_mb": {
+          "min": 89.0,
+          "median": 89.531,
+          "p95": 91.328,
+          "max": 91.359
+        },
+        "idle_cpu_pct": {
+          "min": 0.024,
+          "median": 0.025,
+          "p95": 0.035,
+          "max": 0.037
+        },
+        "startup_cpu_ms": {
+          "min": 659.222,
+          "median": 676.168,
+          "p95": 859.634,
+          "max": 880.019
+        },
+        "processes": {
+          "min": 1,
+          "median": 1.0,
+          "p95": 1.0,
+          "max": 1
+        },
+        "threads": {
+          "min": 3,
+          "median": 4.0,
+          "p95": 6.0,
+          "max": 6
+        },
+        "fds": {
+          "min": 45,
+          "median": 45.0,
+          "p95": 45.0,
+          "max": 45
+        }
+      },
+      "runs": [
+        {
+          "run": 1,
+          "samples": 96,
+          "wall_ms": 60524.9,
+          "panel_state": null,
+          "startup_cpu_ms": 676.17,
+          "steady_cpu_ms": 44.94,
+          "idle_cpu_pct": 0.0247,
+          "phys_footprint_mb": {
+            "min": 23.783,
+            "median": 23.799,
+            "p95": 23.815,
+            "max": 23.83
+          },
+          "rss_mb": {
+            "min": 91.297,
+            "median": 91.312,
+            "p95": 91.344,
+            "max": 91.359
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 4,
+          "fds_median": 45
+        },
+        {
+          "run": 2,
+          "samples": 94,
+          "wall_ms": 60324.5,
+          "panel_state": null,
+          "startup_cpu_ms": 659.22,
+          "steady_cpu_ms": 66.37,
+          "idle_cpu_pct": 0.0367,
+          "phys_footprint_mb": {
+            "min": 22.346,
+            "median": 23.049,
+            "p95": 23.221,
+            "max": 23.221
+          },
+          "rss_mb": {
+            "min": 89.438,
+            "median": 89.531,
+            "p95": 89.562,
+            "max": 89.562
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 4,
+          "fds_median": 45
+        },
+        {
+          "run": 3,
+          "samples": 95,
+          "wall_ms": 60184.1,
+          "panel_state": null,
+          "startup_cpu_ms": 880.02,
+          "steady_cpu_ms": 43.91,
+          "idle_cpu_pct": 0.0243,
+          "phys_footprint_mb": {
+            "min": 22.69,
+            "median": 22.705,
+            "p95": 22.721,
+            "max": 22.721
+          },
+          "rss_mb": {
+            "min": 89.0,
+            "median": 89.016,
+            "p95": 89.031,
+            "max": 89.062
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 4,
+          "fds_median": 45
+        }
+      ],
+      "fd_exact": false
+    },
+    {
+      "slug": "codexbar-macos",
+      "name": "CodexBar",
+      "repo": "steipete/CodexBar",
+      "version": "v0.88.1",
+      "bundle_version": "0.88.1",
+      "stack": "SwiftUI + AppKit + Sparkle",
+      "providers_supported": "Multi-provider",
+      "highlight": false,
+      "measured_at_utc": "2026-12-23T05:10:02Z",
+      "sampler_methods": [
+        "libproc_rusage_v2"
+      ],
+      "artifact": {
+        "filename": "CodexBar-macos-universal-0.88.1.zip",
+        "url": "https://github.com/steipete/CodexBar/releases/download/v0.88.1/CodexBar-macos-universal-0.88.1.zip",
+        "sha256": "7a9db5258f910e0b0be10cf979e13342a8acad5243c857cdf6756ebe3f2b18cc",
+        "download_bytes": 88634708,
+        "download_mb": 84.53,
+        "installed_bytes": 212651861,
+        "installed_mb": 202.8,
+        "file_count": 1106
+      },
+      "summary": {
+        "total_samples": 286,
+        "phys_footprint_mb": {
+          "min": 23.783,
+          "median": 23.83,
+          "p95": 26.58,
+          "max": 26.58
+        },
+        "rss_mb": {
+          "min": 100.922,
+          "median": 101.078,
+          "p95": 102.043,
+          "max": 102.094
+        },
+        "idle_cpu_pct": {
+          "min": 0.004,
+          "median": 0.005,
+          "p95": 0.007,
+          "max": 0.008
+        },
+        "startup_cpu_ms": {
+          "min": 662.605,
+          "median": 805.414,
+          "p95": 1125.248,
+          "max": 1160.785
+        },
+        "processes": {
+          "min": 1,
+          "median": 1.0,
+          "p95": 1.0,
+          "max": 1
+        },
+        "threads": {
+          "min": 3,
+          "median": 3.0,
+          "p95": 4.0,
+          "max": 5
+        },
+        "fds": {
+          "min": 45,
+          "median": 45.0,
+          "p95": 45.0,
+          "max": 45
+        }
+      },
+      "runs": [
+        {
+          "run": 1,
+          "samples": 96,
+          "wall_ms": 60483.0,
+          "panel_state": null,
+          "startup_cpu_ms": 1160.78,
+          "steady_cpu_ms": 7.67,
+          "idle_cpu_pct": 0.0042,
+          "phys_footprint_mb": {
+            "min": 26.565,
+            "median": 26.565,
+            "p95": 26.58,
+            "max": 26.58
+          },
+          "rss_mb": {
+            "min": 101.922,
+            "median": 102.016,
+            "p95": 102.094,
+            "max": 102.094
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 3,
+          "fds_median": 45
+        },
+        {
+          "run": 2,
+          "samples": 94,
+          "wall_ms": 60029.4,
+          "panel_state": null,
+          "startup_cpu_ms": 805.41,
+          "steady_cpu_ms": 13.78,
+          "idle_cpu_pct": 0.0077,
+          "phys_footprint_mb": {
+            "min": 23.783,
+            "median": 23.783,
+            "p95": 23.799,
+            "max": 23.83
+          },
+          "rss_mb": {
+            "min": 100.922,
+            "median": 101.016,
+            "p95": 101.031,
+            "max": 101.031
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 3,
+          "fds_median": 45
+        },
+        {
+          "run": 3,
+          "samples": 96,
+          "wall_ms": 60198.7,
+          "panel_state": null,
+          "startup_cpu_ms": 662.6,
+          "steady_cpu_ms": 8.32,
+          "idle_cpu_pct": 0.0046,
+          "phys_footprint_mb": {
+            "min": 23.83,
+            "median": 23.83,
+            "p95": 23.846,
+            "max": 23.877
+          },
+          "rss_mb": {
+            "min": 100.984,
+            "median": 101.078,
+            "p95": 101.094,
+            "max": 101.094
+          },
+          "procs_median": 1,
+          "procs_max": 1,
+          "threads_median": 3,
+          "fds_median": 45
+        }
+      ],
+      "fd_exact": false
+    }
+  ],
+  "excluded_candidates": []
+}

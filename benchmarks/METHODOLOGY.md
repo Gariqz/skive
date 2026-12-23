@@ -4,6 +4,18 @@ This document records the measurement setup, telemetry definitions, candidate sc
 
 All measurements come from [`bench-windows.ps1`](./bench-windows.ps1) running against the targets declared in [`bench-targets.json`](./bench-targets.json).
 
+> **Technical Report (PDF) · `SKV-TR-2026-04`**
+>
+> Printable US Letter, monochrome Times New Roman edition:
+> - Repository copy: [`Skive-v0.4.0-Benchmark-Methodology.pdf`](./Skive-v0.4.0-Benchmark-Methodology.pdf)
+> - Hosted copy: [skive-app.pages.dev/benchmarks/Skive-v0.4.0-Benchmark-Methodology.pdf](https://skive-app.pages.dev/benchmarks/Skive-v0.4.0-Benchmark-Methodology.pdf)
+>
+> Rebuild and verify the PDF locally:
+>
+> ```powershell
+> python .\benchmarks\build_methodology_pdf.py --verify
+> ```
+
 ## Test Hardware and OS
 
 | Property | Value |
@@ -112,8 +124,71 @@ Re-measure only Skive and merge cleanly with the preserved competitor baseline:
 | `-FetchMissing` | `$false` | Download missing release assets |
 | `-CleanupSandbox` | `$false` | Delete `$SandboxRoot` after completion |
 
+## macOS Apple Silicon Empirical Study (`bench-macos.sh`)
+
+Windows and macOS use different kernel memory accounting models (`WorkingSetPrivate` / `PrivateBytes` vs. Mach `ri_phys_footprint` / compressed memory). Results from the two platforms are always reported separately with no cross-OS extrapolation.
+
+All six macOS targets were measured on an identical GitHub-hosted Apple Silicon runner (`macOS 26.7.3`, Build `25G342`, `arm64`, `Apple M1 (Virtual)`, `3` physical / `3` logical cores, `7.0 GB` RAM, `Aqua` session) via `libproc_rusage_v2` and saved to [`results-macos-arm64.json`](./results-macos-arm64.json):
+
+- **Skive rows** (`skive-macos-collapsed`, `skive-macos-expanded`): GitHub Actions run `51257225216` (`2026-12-23T05:38:15Z`), after applying the 2-step `PROC_PIDLISTFDS` buffer query (`8` exact open FDs).
+- **Competitor rows** (`ai-usage-menubar`, `openusage`, `claude-usage-tracker`, `codexbar-macos`): GitHub Actions run `51251964522` (`2026-12-23T05:10:02Z`), captured prior to that patch when passing `buffer=NULL` returned XNU's table allocation hint (`fd_nfiles + 20 = 45` slots). Peer rows carry `fd_exact: false` in JSON and are not compared on FD count against Skive.
+
+### Measured macOS Summary (`3 × 60 s @ 500 ms`)
+
+| App | Stack (Detected) | Providers | Phys. Footprint (Med / P95) | RSS (Med) | Idle CPU | Startup CPU | P / T | Archive / Bundle (Files) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Skive (Collapsed Idle)** `v0.4.0` | `SwiftUI + AppKit NSPanel + skive-cli` | `15` | **`14.346 MB`** (`14.830`) | **`47.109 MB`** | `0.005%` | `522.7 ms` | `1 / 4` | **`1.82 MB / 4.30 MB`** (`21`) |
+| **Skive (Expanded Active)** `v0.4.0` | `SwiftUI + AppKit NSPanel + skive-cli` | `15` | **`21.268 MB`** (`21.330`) | **`63.281 MB`** | `0.035%` | `762.1 ms` | `1 / 5` | **`1.82 MB / 4.30 MB`** (`21`) |
+| [AI Usage Menubar](https://github.com/burakgon/ai-usage-menubar/releases/tag/v0.7.0) `v0.7.0` | `SwiftUI + AppKit + Sparkle` | Multi | `15.189 MB` (`34.940`) | `75.703 MB` | `0.005%` | `611.6 ms` | `1 / 3` | `4.65 MB / 12.35 MB` (`62`) |
+| [OpenUsage](https://github.com/robinebers/openusage/releases/tag/v0.8.2) `v0.8.2` | `SwiftUI + AppKit + Sparkle` | Multi | `20.987 MB` (`23.799`) | `103.578 MB` | **`0.003%`** | **`514.0 ms`** | `1 / 5` | `19.88 MB / 54.85 MB` (`125`) |
+| [Claude Usage Tracker](https://github.com/hamed-elfayome/Claude-Usage-Tracker/releases/tag/v3.5.0) `v3.5.0` | `SwiftUI + AppKit + Sparkle` | `1 (Claude)` | `23.049 MB` (`23.815`) | `89.531 MB` | `0.025%` | `676.2 ms` | `1 / 4` | `10.72 MB / 45.59 MB` (`98`) |
+| [CodexBar](https://github.com/steipete/CodexBar/releases/tag/v0.88.1) `v0.88.1` | `SwiftUI + AppKit + Sparkle` | Multi | `23.830 MB` (`26.580`) | `101.078 MB` | `0.005%` | `805.4 ms` | `1 / 3` | `84.53 MB / 202.80 MB` (`1,106`) |
+
+### Verified macOS Artifact Manifest
+
+| Target | Version | Asset Filename | Archive Size | Bundle Size (Files) | SHA-256 Digest |
+| --- | --- | --- | ---: | ---: | --- |
+| Skive (local build) | `v0.4.0` | `Skive-macOS-local.zip` | `1,910,214 B` (`1.82 MB`) | `4,511,206 B` (`4.30 MB`, `21`) | `fcf3bb2ad819443596cabac9574755d7ae469514717e12dc453d6269b3531f2b` |
+| AI Usage Menubar | `v0.7.0` | `AI-Usage.dmg` | `4,877,668 B` (`4.65 MB`) | `12,947,825 B` (`12.35 MB`, `62`) | `69e2e6c8ff37ce56d44652b802badf75e192b7c2286d8355b53f13eb4b3feb45` |
+| OpenUsage | `v0.8.2` | `OpenUsage-0.8.2.dmg` | `20,848,173 B` (`19.88 MB`) | `57,518,688 B` (`54.85 MB`, `125`) | `8992f3033bd542b5554898d9eae02b31e40bdc72c59cd093a885df2b41f1e3d6` |
+| Claude Usage Tracker | `v3.5.0` | `Claude-Usage.zip` | `11,241,797 B` (`10.72 MB`) | `47,803,327 B` (`45.59 MB`, `98`) | `14ce3e84d7bf0133c934cc82ae781d8df6b4a49cbec487646391c08a7d40ed5c` |
+| CodexBar | `v0.88.1` | `CodexBar-macos-universal-0.88.1.zip` | `88,634,708 B` (`84.53 MB`) | `212,651,861 B` (`202.80 MB`, `1,106`) | `7a9db5258f910e0b0be10cf979e13342a8acad5243c857cdf6756ebe3f2b18cc` |
+
+### Kernel Metrics (Recursive Process Tree)
+
+Every `500 ms` poll walks the full target descendant tree (excluding up to `24` runner ancestor PIDs) and queries Darwin `libSystem.B.dylib` (`libproc` / Mach) counters:
+
+- **Physical Footprint (`ri_phys_footprint`):** Returned by `proc_pid_rusage(pid, RUSAGE_INFO_V2, ...)`. Matches Activity Monitor's Memory column (dirty, compressed, and kernel-charged bytes).
+- **Resident Size (`ri_resident_size`):** Returned by `proc_pid_rusage(pid, RUSAGE_INFO_V2, ...)` as RSS bytes.
+- **CPU Time (`ri_user_time + ri_system_time`):** Converted from Mach absolute ticks to milliseconds via `mach_timebase_info` (`numer / denom / 1,000,000`), aggregated for `startup_cpu_ms` (warmup max) and `idle_cpu_pct` (steady-state delta divided by `wall_ms * logical_cores`).
+- **Threads (`pti_threadnum`):** Read from `proc_pidinfo(pid, PROC_PIDTASKINFO, ...)`.
+- **Open File Descriptors (2-step query):** Queries buffer size via `proc_pidinfo(pid, PROC_PIDLISTFDS, 0, None, 0)`, allocates a buffer of that size, and calls `proc_pidinfo` again to count `actual_bytes // 8` (`sizeof(struct proc_fdinfo)`).
+- **Fallback:** If `proc_pid_rusage` rejects a PID, the sampler falls back to `ps -o rss=,time=` and tags the sample method `ps_fallback`.
+
+### Sandbox Isolation
+
+Each trial creates a unique empty profile directory (`bench-<slug>-r<run>-<rand>`) with subdirectories `tmp`, `config`, `data`, `cache`, and `skive`, and assigns isolated environment variables:
+
+- `HOME`, `CFFIXED_USER_HOME` → `<profile>`
+- `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME` → `<profile>/config`, `<profile>/data`, `<profile>/cache`
+- `SKIVE_DATA_DIR` → `<profile>/skive`
+- `TMPDIR` → `<profile>/tmp`
+- `SKIVE_BENCH_NO_PROMPTS=1` (suppresses interactive first-run prompts)
+- `SKIVE_BENCH_EXPAND=1` (set only for `skive-macos-expanded`; unset for all other targets)
+
+### Running on macOS
+
+```bash
+chmod +x ./benchmarks/bench-macos.sh
+./benchmarks/bench-macos.sh --fetch-missing --cleanup-sandbox
+```
+
+Supported flags: `--config <path>`, `--out <path>`, `--sandbox <dir>`, `--runs <n>`, `--warmup <sec>`, `--sample <sec>`, `--interval-ms <ms>`, `--targets <csv>`, `--skive-app <path>`, `--fetch-missing`, `--cleanup-sandbox`.
+
 ## Related Links
 
+- Technical Report (PDF): [`Skive-v0.4.0-Benchmark-Methodology.pdf`](./Skive-v0.4.0-Benchmark-Methodology.pdf) · [hosted copy](https://skive-app.pages.dev/benchmarks/Skive-v0.4.0-Benchmark-Methodology.pdf)
 - Summary charts: [`README.md` (`#hardware-benchmarks`)](../README.md#hardware-benchmarks)
-- Raw telemetry snapshot: [`results-windows-x64.json`](./results-windows-x64.json)
+- Raw telemetry snapshots: [`results-windows-x64.json`](./results-windows-x64.json) · [`results-macos-arm64.json`](./results-macos-arm64.json)
+- macOS harness & manifest: [`bench-macos.sh`](./bench-macos.sh) · [`bench-targets-macos.json`](./bench-targets-macos.json)
 - Project site and docs: [skive-app.pages.dev](https://skive-app.pages.dev) · [skive-app.pages.dev/docs](https://skive-app.pages.dev/docs)

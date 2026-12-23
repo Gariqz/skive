@@ -115,7 +115,22 @@ Measured across `3 × 60 s` unauthenticated cold-idle runs at `500 ms` intervals
 
 > **Compared against the prior `v0.3.0` Direct2D/WARP baseline (formerly Brim):** Collapsed Private WS dropped **`10.52 MB → 0.79 MB`** (`-92.5%`), Private Commit dropped **`19.37 MB → 3.18 MB`** (`-83.6%`), Threads dropped **`17 → 9`**, Startup CPU dropped **`500.0 ms → 62.5 ms`** (`8× faster`), ZIP size dropped **`2.60 MB → 0.94 MB`** (`-63.8%`), and installed disk dropped **`5.38 MB → 1.84 MB`** (`-65.8%`).
 
-Full measurement protocol, timer quantization notes, and `-TargetIds` / `-MergeExisting` instructions live in [`benchmarks/METHODOLOGY.md`](./benchmarks/METHODOLOGY.md). Raw data: [`benchmarks/results-windows-x64.json`](./benchmarks/results-windows-x64.json).
+Full measurement protocol, timer quantization notes, and `-TargetIds` / `-MergeExisting` instructions live in [`benchmarks/METHODOLOGY.md`](./benchmarks/METHODOLOGY.md). Raw data: [`benchmarks/results-windows-x64.json`](./benchmarks/results-windows-x64.json) · [`benchmarks/results-macos-arm64.json`](./benchmarks/results-macos-arm64.json).
+
+### macOS Apple Silicon (`macOS 26.7.3 arm64`)
+
+Measured separately via [`benchmarks/bench-macos.sh`](./benchmarks/bench-macos.sh) using Darwin `libproc_rusage_v2` (`ri_phys_footprint`, Activity Monitor Memory metric) on `Apple M1 (Virtual)` (`3` cores, `7.0 GB` RAM, `Aqua`, `3 × 60 s @ 500 ms`; Skive run `51257225216`, peer run `51251964522`). Cross-OS metrics are never extrapolated against Windows.
+
+| App | Stack (Detected) | Providers | Phys. Footprint (Med / P95) | RSS (Med) | Idle CPU | Startup CPU | P / T | Archive / Bundle (Files) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Skive (Collapsed Idle)** `v0.4.0` | `SwiftUI + AppKit NSPanel + skive-cli` | `15` | **`14.35 MB`** (`14.83`) | **`47.11 MB`** | `0.005%` | `522.7 ms` | `1 / 4` | **`1.82 MB / 4.30 MB`** (`21`) |
+| **Skive (Expanded Active)** `v0.4.0` | `SwiftUI + AppKit NSPanel + skive-cli` | `15` | **`21.27 MB`** (`21.33`) | **`63.28 MB`** | `0.035%` | `762.1 ms` | `1 / 5` | **`1.82 MB / 4.30 MB`** (`21`) |
+| [AI Usage Menubar](https://github.com/burakgon/ai-usage-menubar) `v0.7.0` | `SwiftUI + AppKit + Sparkle` | Multi | `15.19 MB` (`34.94`) | `75.70 MB` | `0.005%` | `611.6 ms` | `1 / 3` | `4.65 MB / 12.35 MB` (`62`) |
+| [OpenUsage](https://github.com/robinebers/openusage) `v0.8.2` | `SwiftUI + AppKit + Sparkle` | Multi | `20.99 MB` (`23.80`) | `103.58 MB` | **`0.003%`** | **`514.0 ms`** | `1 / 5` | `19.88 MB / 54.85 MB` (`125`) |
+| [Claude Usage Tracker](https://github.com/hamed-elfayome/Claude-Usage-Tracker) `v3.5.0` | `SwiftUI + AppKit + Sparkle` | `1` | `23.05 MB` (`23.82`) | `89.53 MB` | `0.025%` | `676.2 ms` | `1 / 4` | `10.72 MB / 45.59 MB` (`98`) |
+| [CodexBar](https://github.com/steipete/CodexBar) `v0.88.1` | `SwiftUI + AppKit + Sparkle` | Multi | `23.83 MB` (`26.58`) | `101.08 MB` | `0.005%` | `805.4 ms` | `1 / 3` | `84.53 MB / 202.80 MB` (`1,106`) |
+
+- **Technical Report (PDF):** [`Skive-v0.4.0-Benchmark-Methodology.pdf`](./benchmarks/Skive-v0.4.0-Benchmark-Methodology.pdf) · [hosted copy](https://skive-app.pages.dev/benchmarks/Skive-v0.4.0-Benchmark-Methodology.pdf) (`SKV-TR-2026-04`, US Letter black-and-white Times New Roman).
 
 ---
 
