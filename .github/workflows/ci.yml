@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   windows:
-    name: Windows (x64 Direct2D + CLI)
+    name: Windows (x64 Zero-WARP Native + CLI)
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -36,23 +36,26 @@ jobs:
       - name: Build release workspace binaries
         run: cargo build --release --workspace
 
-      - name: Render and verify all 8 Direct2D proof PNGs
+      - name: Build proof-enabled skive binary
+        run: cargo build --release --bin skive --features proof
+
+      - name: Render and verify all 8 proof PNGs
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $p = Start-Process -FilePath '.\target\release\brim.exe' -ArgumentList '--render-proof','proofs-ci' -NoNewWindow -Wait -PassThru
+          $p = Start-Process -FilePath '.\target\release\skive.exe' -ArgumentList '--render-proof','proofs-ci' -NoNewWindow -Wait -PassThru
           if ($p.ExitCode -ne 0) {
-            throw "brim.exe --render-proof exited with $($p.ExitCode)"
+            throw "skive.exe --render-proof exited with $($p.ExitCode)"
           }
           $expected = @(
-            '00-brim-splash-dark.png',
-            '00b-brim-splash-light.png',
+            '00-skive-splash-dark.png',
+            '00-skive-splash-light.png',
             '01-notch-collapsed-dark.png',
-            '02-hero-dark.png',
-            '03-hero-light.png',
-            '04-settings-providers.png',
-            '05-settings-general.png',
-            '06-states-stale-signedout.png'
+            '02-island-expanded-dark.png',
+            '03-island-expanded-light.png',
+            '04-island-settings-providers.png',
+            '04b-island-settings-behavior.png',
+            '05-island-states-stale-signedout.png'
           )
           foreach ($file in $expected) {
             $path = Join-Path 'proofs-ci' $file
@@ -62,16 +65,16 @@ jobs:
           }
           Write-Host "Verified $($expected.Count) proof PNGs in proofs-ci/"
 
-      - name: Verify brim-cli providers JSON output
+      - name: Verify skive-cli providers JSON output
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $raw = .\target\release\brim-cli.exe providers --json | Out-String
+          $raw = .\target\release\skive-cli.exe providers --json | Out-String
           $providers = $raw | ConvertFrom-Json
           if ($providers.Count -ne 15) {
-            throw "Expected 15 providers in brim-cli providers --json, got $($providers.Count)"
+            throw "Expected 15 providers in skive-cli providers --json, got $($providers.Count)"
           }
-          Write-Host "Verified 15 providers from brim-cli.exe providers --json"
+          Write-Host "Verified 15 providers from skive-cli.exe providers --json"
 
       - name: Upload CI proof screenshots
         if: always()
@@ -82,7 +85,7 @@ jobs:
           if-no-files-found: ignore
 
   macos:
-    name: macOS (Rust CLI + SwiftUI BrimMac)
+    name: macOS (Rust CLI + SwiftUI SkiveMac)
     runs-on: macos-15
     steps:
       - name: Checkout repository
@@ -97,20 +100,20 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Run Rust core & CLI tests
-        run: cargo test -p brim-core -p brim-cli
+        run: cargo test -p skive-core -p skive-cli
 
-      - name: Build release brim-cli
-        run: cargo build --release -p brim-cli
+      - name: Build release skive-cli
+        run: cargo build --release -p skive-cli
 
-      - name: Verify brim-cli providers JSON output
+      - name: Verify skive-cli providers JSON output
         run: |
-          ./target/release/brim-cli providers --json | python3 -c "import json, sys; data = json.load(sys.stdin); assert len(data) == 15, f'Expected 15 providers, got {len(data)}'"
+          ./target/release/skive-cli providers --json | python3 -c "import json, sys; data = json.load(sys.stdin); assert len(data) == 15, f'Expected 15 providers, got {len(data)}'"
 
-      - name: Run Swift tests (BrimMacTests)
+      - name: Run Swift tests (SkiveMacTests)
         working-directory: macos
         run: swift test
 
-      - name: Build Swift release binary (BrimMac)
+      - name: Build Swift release binary (SkiveMac)
         working-directory: macos
         run: swift build -c release
 

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to publish (e.g. v0.3.0; leave empty for artifact dry-run)'
+        description: 'Release tag to publish (e.g. v0.4.0; leave empty for artifact dry-run)'
         required: false
         type: string
 
@@ -34,40 +34,40 @@ jobs:
         run: cargo test --workspace
 
       - name: Build release app and CLI binaries
-        run: cargo build --release -p brim-win -p brim-cli
+        run: cargo build --release -p skive-win -p skive-cli
 
-      - name: Build Windows installer (brim-setup)
+      - name: Build Windows installer (skive-setup)
         env:
-          BRIM_REQUIRE_PAYLOAD: '1'
-          BRIM_INSTALLER_PAYLOAD_DIR: ${{ github.workspace }}/target/release
-        run: cargo build --release -p brim-installer
+          SKIVE_REQUIRE_PAYLOAD: '1'
+          SKIVE_INSTALLER_PAYLOAD_DIR: ${{ github.workspace }}/target/release
+        run: cargo build --release -p skive-installer
 
-      - name: Package Brim-Setup-x64.exe and Brim-Windows-x64.zip
+      - name: Package Skive-Setup-x64.exe and Skive-Windows-x64.zip
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force -Path release\win-stage | Out-Null
-          Copy-Item target\release\brim-setup.exe release\Brim-Setup-x64.exe
-          Copy-Item target\release\brim.exe release\win-stage\brim.exe
-          Copy-Item target\release\brim-cli.exe release\win-stage\brim-cli.exe
+          Copy-Item target\release\skive-setup.exe release\Skive-Setup-x64.exe
+          Copy-Item target\release\skive.exe release\win-stage\skive.exe
+          Copy-Item target\release\skive-cli.exe release\win-stage\skive-cli.exe
           Copy-Item README.md release\win-stage\README.md
           Copy-Item LICENSE release\win-stage\LICENSE
           if (Test-Path NOTICE) {
             Copy-Item NOTICE release\win-stage\NOTICE
           }
-          Compress-Archive -Path release\win-stage\* -DestinationPath release\Brim-Windows-x64.zip -Force
+          Compress-Archive -Path release\win-stage\* -DestinationPath release\Skive-Windows-x64.zip -Force
 
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Brim-Setup-x64
-          path: release/Brim-Setup-x64.exe
+          name: Skive-Setup-x64
+          path: release/Skive-Setup-x64.exe
 
       - name: Upload Windows ZIP artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Brim-Windows-x64
-          path: release/Brim-Windows-x64.zip
+          name: Skive-Windows-x64
+          path: release/Skive-Windows-x64.zip
 
   build-macos:
     name: Build macOS Universal DMG
@@ -85,48 +85,48 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Run Rust core & CLI tests
-        run: cargo test -p brim-core -p brim-cli
+        run: cargo test -p skive-core -p skive-cli
 
-      - name: Build universal brim-cli binary via lipo
+      - name: Build universal skive-cli binary via lipo
         run: |
-          cargo build --release --target aarch64-apple-darwin -p brim-cli
-          cargo build --release --target x86_64-apple-darwin -p brim-cli
+          cargo build --release --target aarch64-apple-darwin -p skive-cli
+          cargo build --release --target x86_64-apple-darwin -p skive-cli
           mkdir -p target/universal/release
           lipo -create \
-            target/aarch64-apple-darwin/release/brim-cli \
-            target/x86_64-apple-darwin/release/brim-cli \
-            -output target/universal/release/brim-cli
-          chmod +x target/universal/release/brim-cli
-          lipo -info target/universal/release/brim-cli
+            target/aarch64-apple-darwin/release/skive-cli \
+            target/x86_64-apple-darwin/release/skive-cli \
+            -output target/universal/release/skive-cli
+          chmod +x target/universal/release/skive-cli
+          lipo -info target/universal/release/skive-cli
 
-      - name: Run Swift tests and build universal BrimMac
+      - name: Run Swift tests and build universal SkiveMac
         working-directory: macos
         run: |
           swift test
           swift build --arch arm64 --arch x86_64 -c release
 
-      - name: Package Brim-macOS-Universal.dmg
+      - name: Package Skive-macOS-Universal.dmg
         env:
-          BRIM_CLI_BIN: ${{ github.workspace }}/target/universal/release/brim-cli
+          SKIVE_CLI_BIN: ${{ github.workspace }}/target/universal/release/skive-cli
         run: |
           chmod +x ./scripts/package-macos-dmg.sh
           mkdir -p release
-          ./scripts/package-macos-dmg.sh --output release --filename Brim-macOS-Universal.dmg
-          if [ ! -f release/Brim-macOS-Universal.dmg ]; then
+          ./scripts/package-macos-dmg.sh --output release --filename Skive-macOS-Universal.dmg
+          if [ ! -f release/Skive-macOS-Universal.dmg ]; then
             dmg_found=$(find release dist macos . -maxdepth 3 -name "*.dmg" -type f | head -n 1 || true)
             if [ -z "$dmg_found" ]; then
               echo "No DMG produced by ./scripts/package-macos-dmg.sh" >&2
               exit 1
             fi
-            cp "$dmg_found" release/Brim-macOS-Universal.dmg
+            cp "$dmg_found" release/Skive-macOS-Universal.dmg
           fi
-          ls -lh release/Brim-macOS-Universal.dmg
+          ls -lh release/Skive-macOS-Universal.dmg
 
       - name: Upload macOS release artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Brim-macOS-Universal
-          path: release/Brim-macOS-Universal.dmg
+          name: Skive-macOS-Universal
+          path: release/Skive-macOS-Universal.dmg
 
   publish:
     name: Generate Checksums & Publish GitHub Release
@@ -136,25 +136,25 @@ jobs:
       - name: Download Windows installer artifact
         uses: actions/download-artifact@v4
         with:
-          name: Brim-Setup-x64
+          name: Skive-Setup-x64
           path: release-artifacts
 
       - name: Download Windows ZIP artifact
         uses: actions/download-artifact@v4
         with:
-          name: Brim-Windows-x64
+          name: Skive-Windows-x64
           path: release-artifacts
 
       - name: Download macOS artifact
         uses: actions/download-artifact@v4
         with:
-          name: Brim-macOS-Universal
+          name: Skive-macOS-Universal
           path: release-artifacts
 
       - name: Generate SHA256SUMS.txt
         working-directory: release-artifacts
         run: |
-          sha256sum Brim-Setup-x64.exe Brim-Windows-x64.zip Brim-macOS-Universal.dmg > SHA256SUMS.txt
+          sha256sum Skive-Setup-x64.exe Skive-Windows-x64.zip Skive-macOS-Universal.dmg > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Upload checksums artifact
@@ -168,10 +168,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-          name: Brim ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          name: Skive ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           generate_release_notes: true
           files: |
-            release-artifacts/Brim-Setup-x64.exe
-            release-artifacts/Brim-Windows-x64.zip
-            release-artifacts/Brim-macOS-Universal.dmg
+            release-artifacts/Skive-Setup-x64.exe
+            release-artifacts/Skive-Windows-x64.zip
+            release-artifacts/Skive-macOS-Universal.dmg
             release-artifacts/SHA256SUMS.txt
