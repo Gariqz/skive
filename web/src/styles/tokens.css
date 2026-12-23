@@ -13,42 +13,42 @@
   --space-20: 80px;
   --space-24: 96px;
 
-  /* Ink-tinted night workstation neutrals (macOS Tahoe Liquid Glass) */
-  --bg-deep: #07080d;
-  --bg-page: #0b0d14;
-  --bg-surface: #11151f;
-  --bg-elevated: #171c28;
-  --bg-raised: #1e2433;
+  /* Industrial obsidian instrument neutrals */
+  --bg-deep: #06080a;
+  --bg-page: #090b0e;
+  --bg-surface: #0f1318;
+  --bg-elevated: #141920;
+  --bg-raised: #1a212b;
 
-  --glass-shell-top: rgba(38, 43, 54, 0.8);
-  --glass-shell-bottom: rgba(20, 24, 34, 0.9);
-  --glass-card-top: rgba(255, 255, 255, 0.08);
-  --glass-card-bottom: rgba(255, 255, 255, 0.032);
-  --glass-capsule: rgba(255, 255, 255, 0.075);
-  --glass-capsule-hover: rgba(255, 255, 255, 0.13);
+  --glass-shell-top: #12171e;
+  --glass-shell-bottom: #0d1117;
+  --glass-card-top: #12171f;
+  --glass-card-bottom: #0d1117;
+  --glass-capsule: rgba(244, 247, 250, 0.055);
+  --glass-capsule-hover: rgba(244, 247, 250, 0.11);
 
-  /* Specular hairlines & bevel highlights */
-  --hairline: rgba(245, 245, 247, 0.09);
-  --hairline-strong: rgba(245, 245, 247, 0.16);
-  --rim-top: rgba(255, 255, 255, 0.24);
-  --rim-soft: rgba(255, 255, 255, 0.11);
+  /* Crisp 1px machined hairlines */
+  --hairline: rgba(244, 247, 250, 0.09);
+  --hairline-strong: rgba(244, 247, 250, 0.16);
+  --rim-top: rgba(244, 247, 250, 0.18);
+  --rim-soft: rgba(244, 247, 250, 0.08);
 
-  /* Label hierarchy (>= 4.5:1 on page and elevated surfaces) */
-  --ink-primary: #f5f5f7;
-  --ink-secondary: #b4bac6;
-  --ink-muted: #8a92a4;
+  /* Label hierarchy (>= 4.5:1 on #090B0E and #0F1318) */
+  --ink-primary: #f4f7fa;
+  --ink-secondary: #a8b1be;
+  --ink-muted: #7f8998;
 
-  /* Brim System Accents (checked for >= 4.5:1 text/fill contrast) */
-  --accent-blue: #0a84ff;
-  --accent-blue-fill: #006ce0;
-  --accent-blue-fill-hover: #0077f5;
-  --accent-blue-text: #59a9ff;
-  --accent-blue-soft: rgba(10, 132, 255, 0.15);
+  /* Single precision accent: calibrated cyan (#22D3EE) */
+  --accent-blue: #22d3ee;
+  --accent-blue-fill: #0e7490;
+  --accent-blue-fill-hover: #0891b2;
+  --accent-blue-text: #22d3ee;
+  --accent-blue-soft: rgba(34, 211, 238, 0.12);
 
-  --accent-teal: #2ac4d6;
-  --accent-green: #30d158;
-  --accent-orange: #ff9f0a;
-  --accent-red: #ff453a;
+  --accent-teal: #22d3ee;
+  --accent-green: #22c55e;
+  --accent-orange: #f59e0b;
+  --accent-red: #ef4444;
 
   /* Self-hosted Geist variable typography */
   --font-sans: 'Geist Variable', 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', sans-serif;
@@ -57,18 +57,18 @@
   /* Nested radii */
   --radius-xs: 6px;
   --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 22px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
   --radius-pill: 999px;
 
   /* Motion */
-  --ease-brim: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-skive: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 160ms;
-  --dur-panel: 280ms;
+  --dur-panel: 260ms;
 
-  /* Directional soft shadows */
-  --shadow-glass: 0 24px 60px rgba(3, 5, 10, 0.56), 0 4px 18px rgba(3, 5, 10, 0.34);
-  --shadow-card: 0 12px 32px rgba(3, 5, 10, 0.34);
+  /* Directional neutral shadows */
+  --shadow-glass: 0 20px 48px rgba(0, 0, 0, 0.54), 0 2px 10px rgba(0, 0, 0, 0.32);
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.28);
 
   /* Layout dimensions */
   --max-width: 1240px;

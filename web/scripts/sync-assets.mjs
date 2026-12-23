@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,13 +25,17 @@ if (!hasParentSources) {
 
 let copiedCount = 0;
 
-function copyIfPresent(src, dest) {
+function copyIfPresent(src, dest, warnIfMissing = false) {
   if (!existsSync(src)) {
-    return;
+    if (warnIfMissing) {
+      console.warn(`sync-assets: skipping missing asset ${path.relative(repoRoot, src)}`);
+    }
+    return false;
   }
   mkdirSync(path.dirname(dest), { recursive: true });
   copyFileSync(src, dest);
   copiedCount += 1;
+  return true;
 }
 
 function copyPngDirectory(srcDir, destDir) {
@@ -48,11 +52,40 @@ function copyPngDirectory(srcDir, destDir) {
   }
 }
 
-copyIfPresent(path.join(sourceBrandDir, 'brim-mark.svg'), path.join(destBrandDir, 'brim-mark.svg'));
-copyIfPresent(path.join(sourceBrandDir, 'brim-app-icon.svg'), path.join(destBrandDir, 'brim-app-icon.svg'));
-copyIfPresent(path.join(sourceBrandDir, 'brim-icon-128.png'), path.join(destBrandDir, 'brim-icon-128.png'));
+// Remove obsolete Brim brand & proof files from public/assets if still present
+for (const legacy of ['brim-mark.svg', 'brim-app-icon.svg', 'brim-icon-128.png', 'brim-mark-64.png']) {
+  const p = path.join(destBrandDir, legacy);
+  if (existsSync(p)) {
+    rmSync(p, { force: true });
+  }
+}
+for (const legacyProof of [
+  '00-brim-splash-dark.png',
+  '00b-brim-splash-light.png',
+  '02-hero-dark.png',
+  '03-hero-light.png',
+  '04-settings-providers.png',
+  '05-settings-general.png',
+  '06-states-stale-signedout.png',
+]) {
+  const p = path.join(destProofsDir, legacyProof);
+  if (existsSync(p)) {
+    rmSync(p, { force: true });
+  }
+}
+
+copyIfPresent(path.join(sourceBrandDir, 'skive-mark.svg'), path.join(destBrandDir, 'skive-mark.svg'), true);
+copyIfPresent(path.join(sourceBrandDir, 'skive-app-icon.svg'), path.join(destBrandDir, 'skive-app-icon.svg'), true);
+copyIfPresent(path.join(sourceBrandDir, 'skive-icon-128.png'), path.join(destBrandDir, 'skive-icon-128.png'), true);
+copyIfPresent(path.join(sourceBrandDir, 'skive-mark-64.png'), path.join(destBrandDir, 'skive-mark-64.png'), true);
 
 copyPngDirectory(sourceLogosDir, destLogosDir);
+
+// Gracefully sync Skive splash proofs when rendered by Wave 2; warn and keep existing PNGs if absent.
+const expectedSkiveSplashes = ['00-skive-splash-dark.png', '00-skive-splash-light.png'];
+for (const name of expectedSkiveSplashes) {
+  copyIfPresent(path.join(sourceProofsDir, name), path.join(destProofsDir, name), true);
+}
 copyPngDirectory(sourceProofsDir, destProofsDir);
 
 console.log(`sync-assets: synced ${copiedCount} asset files into public/assets.`);

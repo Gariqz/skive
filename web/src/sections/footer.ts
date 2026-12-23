@@ -15,7 +15,7 @@ export function createFooter(onNavigate: (target: string) => void): FooterHandle
   const brand = document.createElement('div');
   brand.className = 'footer-brand';
   const p = document.createElement('p');
-  p.textContent = `Brim ${RELEASE_INFO.version}. Native Direct2D and AppKit AI coding quota monitor. MIT License.`;
+  p.textContent = `Skive ${RELEASE_INFO.version}. Zero-WARP Win32 and AppKit AI coding quota monitor. MIT License.`;
   brand.append(p);
 
   const links = document.createElement('ul');

@@ -9,51 +9,51 @@ export interface ShowcaseSlide {
 const SLIDES: ReadonlyArray<ShowcaseSlide> = [
   {
     image: '/assets/proofs/01-notch-collapsed-dark.png',
-    alt: 'Collapsed Brim top-bar dynamic notch showing three pinned provider quotas',
+    alt: 'Collapsed Skive top-edge notch showing three pinned provider quotas',
     chromeLabel: 'Collapsed Notch · 28 px',
-    title: 'Stays tucked along the top edge',
+    title: 'Tucked along the top display edge',
     caption:
-      'Fuses into the monitor top bar at 28 to 30 px height and shows up to three pinned session quotas in tabular figures.',
+      'Anchors at 28 to 30 px height and renders up to three pinned session quotas in tabular figures.',
   },
   {
-    image: '/assets/proofs/02-hero-dark.png',
-    alt: 'Expanded Dark Liquid Glass Brim deck tracking Antigravity, Claude Code, and Codex quotas',
-    chromeLabel: 'Dark Liquid Glass · 392 px',
-    title: 'Two-column telemetry with pace ticks',
+    image: '/assets/proofs/02-island-expanded-dark.png',
+    alt: 'Expanded dark Skive deck tracking Antigravity, Claude Code, and Codex quotas with Best Pool badge and sparklines',
+    chromeLabel: 'Dark Deck · Zero-WARP',
+    title: 'Two-column telemetry with sparklines and ETA',
     caption:
-      'Compare remaining quota against elapsed window time at a glance, switch accounts inline, and keep focus in your editor.',
+      'Compare remaining quota against elapsed window time, spot the Best Pool Now pill, and check burn-rate sparklines inline.',
   },
   {
-    image: '/assets/proofs/03-hero-light.png',
-    alt: 'Expanded Light Liquid Glass Brim deck set to Used percentage mode',
-    chromeLabel: 'Light Liquid Glass · Used',
-    title: 'Adaptive daylight frosted glass',
+    image: '/assets/proofs/03-island-expanded-light.png',
+    alt: 'Expanded light Skive deck set to Used percentage mode',
+    chromeLabel: 'Light Deck · Used',
+    title: 'Adaptive daylight theme',
     caption:
       'Follows OS appearance or manual Light mode and switches every readout and collapsed pill between Left and Used.',
   },
   {
-    image: '/assets/proofs/04-settings-providers.png',
-    alt: 'Brim 15-provider settings table with Track and Notch switches',
+    image: '/assets/proofs/04-island-settings-providers.png',
+    alt: 'Skive 15-provider settings table with Track and Notch switches',
     chromeLabel: 'Settings · Providers',
     title: 'Configure all 15 providers in one table',
     caption:
-      'Enable local tracking, pin tools to the collapsed notch, and select individual Antigravity or Claude buckets.',
+      'Enable local tracking, pin tools to the collapsed notch, and pick individual Antigravity or Claude buckets.',
   },
   {
-    image: '/assets/proofs/06-states-stale-signedout.png',
-    alt: 'Brim showing rate-limited cached data, stale warning, and signed-out recovery prompt',
+    image: '/assets/proofs/05-island-states-stale-signedout.png',
+    alt: 'Skive showing rate-limited cached data, stale warning, and signed-out recovery prompt',
     chromeLabel: 'Resilience · Offline & 429',
     title: 'Clear state when hosts stall or expire',
     caption:
-      'Keeps last-known-good numbers during 429 cooldowns or offline outages while clearing revoked tokens right away.',
+      'Retains last-known-good figures during 429 cooldowns or outages while clearing revoked tokens immediately.',
   },
   {
-    image: '/assets/proofs/05-settings-general.png',
-    alt: 'Brim general preferences for notch position, refresh cadence, appearance, and login launch',
-    chromeLabel: 'Settings · General',
-    title: 'Four anchors and quiet background habits',
+    image: '/assets/proofs/04b-island-settings-behavior.png',
+    alt: 'Skive behavior preferences for notch position, alerts, hotkey, monitor target, and login launch',
+    chromeLabel: 'Settings · Behavior',
+    title: 'Alerts, hotkeys, and monitor targeting',
     caption:
-      'Pick notch placement, 1m to 60m refresh intervals, hover expand, fullscreen auto-hide, and launch at login.',
+      'Tune notch placement, refresh cadence, quota alerts, skip splash, target monitor, and global summon hotkey.',
   },
 ];
 
@@ -113,7 +113,7 @@ export function createCarouselSection(): CarouselSectionHandle {
   const lead = document.createElement('p');
   lead.className = 'section-lead';
   lead.textContent =
-    'Deterministic Direct2D and AppKit captures from the current release, from collapsed top-bar notch to multi-account decks and 429 recovery.';
+    'Deterministic headless captures of the collapsed notch, expanded deck, provider matrix, and 429 recovery states.';
 
   headCopy.append(h2, lead);
 
@@ -143,7 +143,7 @@ export function createCarouselSection(): CarouselSectionHandle {
   viewport.className = 'showcase-viewport';
   viewport.tabIndex = 0;
   viewport.setAttribute('role', 'region');
-  viewport.setAttribute('aria-label', 'Brim interface proof gallery');
+  viewport.setAttribute('aria-label', 'Skive interface proof gallery');
 
   const track = document.createElement('div');
   track.className = 'showcase-track';

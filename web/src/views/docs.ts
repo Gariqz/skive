@@ -258,13 +258,13 @@ export function mountDocsView(
   mobileToggle.type = 'button';
   mobileToggle.className = 'docs-mobile-nav-toggle';
   mobileToggle.setAttribute('aria-expanded', 'false');
-  mobileToggle.setAttribute('aria-controls', 'brim-docs-sidebar');
+  mobileToggle.setAttribute('aria-controls', 'skive-docs-sidebar');
   const toggleText = document.createElement('span');
   toggleText.textContent = 'Documentation chapters';
   mobileToggle.append(createSvgIcon('menu'), toggleText);
 
   const sidebar = document.createElement('aside');
-  sidebar.id = 'brim-docs-sidebar';
+  sidebar.id = 'skive-docs-sidebar';
   sidebar.className = 'docs-sidebar';
   sidebar.setAttribute('aria-label', 'Documentation navigation');
 

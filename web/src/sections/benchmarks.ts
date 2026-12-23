@@ -350,7 +350,7 @@ export function createBenchmarksSection(): BenchmarksSectionHandle {
     track.setAttribute('aria-hidden', 'true');
 
     const fill = document.createElement('div');
-    fill.className = target.highlight ? 'bench-fill is-brim' : 'bench-fill is-peer';
+    fill.className = target.highlight ? 'bench-fill is-skive' : 'bench-fill is-peer';
     fill.style.width = '0%';
     track.append(fill);
     meter.append(track);
@@ -479,7 +479,7 @@ export function createBenchmarksSection(): BenchmarksSectionHandle {
         tr.classList.add('is-group-start');
       }
       if (target.highlight) {
-        tr.classList.add('is-brim-row');
+        tr.classList.add('is-skive-row');
       }
 
       const tdTarget = document.createElement('td');
@@ -627,7 +627,7 @@ export function createBenchmarksSection(): BenchmarksSectionHandle {
 
   const noteBody = document.createElement('p');
   noteBody.textContent =
-    'Brim on macOS pairs a non-activating AppKit NSPanel shell (BrimMac) with the headless Rust brim-cli binary, with no embedded WebView2 or Electron runtime. Collapsing the deck releases its SwiftUI view hierarchy so idle background footprint remains minimal.';
+    'Skive on macOS pairs a non-activating AppKit NSPanel shell (SkiveMac) with the headless Rust skive-cli binary, with no embedded WebView2 or Electron runtime. Collapsing the deck releases its SwiftUI view hierarchy so idle background footprint remains minimal.';
 
   const noteScope = document.createElement('p');
   noteScope.className = 'bench-macos-scope';
@@ -646,7 +646,7 @@ export function createBenchmarksSection(): BenchmarksSectionHandle {
   const macosToolbarLabel = document.createElement('p');
   macosToolbarLabel.className = 'bench-metric-desc';
   macosToolbarLabel.textContent =
-    'Published official macOS release archive sizes from GitHub Releases alongside Brim macOS architecture.';
+    'Published official macOS release archive sizes from GitHub Releases alongside Skive macOS architecture.';
   const macosToolbarUnit = document.createElement('span');
   macosToolbarUnit.className = 'bench-metric-scale tnum';
   macosToolbarUnit.textContent = '5 macOS menu bar tools';
@@ -710,7 +710,7 @@ export function createBenchmarksSection(): BenchmarksSectionHandle {
 
     if (entry.releaseMb !== null) {
       const fill = document.createElement('div');
-      fill.className = entry.highlight ? 'bench-fill is-brim' : 'bench-fill is-peer';
+      fill.className = entry.highlight ? 'bench-fill is-skive' : 'bench-fill is-peer';
       const pct = Math.max(0, Math.min(100, (entry.releaseMb / maxMacMb) * 100));
       fill.style.width = `${pct.toFixed(2)}%`;
       track.append(fill);

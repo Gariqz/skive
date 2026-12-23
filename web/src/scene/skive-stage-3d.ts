@@ -164,23 +164,24 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
-function drawMiniBrimMark(ctx: CanvasRenderingContext2D, x: number, y: number, color: string): void {
+function drawMiniSkiveMark(ctx: CanvasRenderingContext2D, x: number, y: number, color: string): void {
   ctx.save();
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = 1.6;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(x + 1.5, y + 4.5);
-  ctx.quadraticCurveTo(x + 7, y + 1.2, x + 12.5, y + 4.5);
-  ctx.stroke();
-
-  drawRoundedRect(ctx, x + 2.5, y + 7, 2.2, 5.5, 1.1);
-  ctx.fill();
-  drawRoundedRect(ctx, x + 6, y + 5.2, 2.2, 7.3, 1.1);
-  ctx.fill();
-  drawRoundedRect(ctx, x + 9.5, y + 8.4, 2.2, 4.1, 1.1);
-  ctx.fill();
+  const s = 14 / 64;
+  const drawBar = (y0: number, y1: number, xTopRight: number, alpha: number) => {
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x + 13 * s, y + y0 * s);
+    ctx.lineTo(x + xTopRight * s, y + y0 * s);
+    ctx.lineTo(x + (xTopRight - 0.5 * (y1 - y0)) * s, y + y1 * s);
+    ctx.lineTo(x + 13 * s, y + y1 * s);
+    ctx.closePath();
+    ctx.fill();
+  };
+  drawBar(10, 22, 57, 1.0);
+  drawBar(27, 33, 48.5, 1.0);
+  drawBar(38, 44, 43, 0.72);
+  drawBar(49, 55, 37.5, 0.4);
   ctx.restore();
 }
 
@@ -264,11 +265,11 @@ function drawExpandedCanvas(
   ctx.fill();
 
   // Top Header Row
-  drawMiniBrimMark(ctx, 14, 11, p.teal);
+  drawMiniSkiveMark(ctx, 14, 11, p.teal);
   ctx.fillStyle = p.inkPrimary;
   ctx.font = '600 12px "Geist Variable", "Segoe UI", sans-serif';
   ctx.textBaseline = 'middle';
-  ctx.fillText('Brim', 31, 18);
+  ctx.fillText('Skive', 31, 18);
 
   // Left | Used Segmented Pill
   const segX = 294;
@@ -529,12 +530,12 @@ function createFallbackDom(
   return render;
 }
 
-export interface BrimStageController {
+export interface SkiveStageController {
   setScrollProgress: (progress: number) => void;
   destroy: () => void;
 }
 
-export function mountBrimStage3D(container: HTMLElement): BrimStageController {
+export function mountSkiveStage3D(container: HTMLElement): SkiveStageController {
   let viewMode: StageViewMode = 'expanded';
   let metricMode: StageMetricMode = 'left';
   let themeMode: StageThemeMode = 'dark';
@@ -548,7 +549,7 @@ export function mountBrimStage3D(container: HTMLElement): BrimStageController {
 
   const canvas = document.createElement('canvas');
   canvas.className = 'stage-canvas';
-  canvas.setAttribute('aria-label', 'Interactive 3D Liquid Glass Brim top-bar notch');
+  canvas.setAttribute('aria-label', 'Interactive 3D Liquid Glass Skive top-bar notch');
 
   const fallback = document.createElement('div');
   fallback.className = 'stage-fallback';

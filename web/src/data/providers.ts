@@ -22,32 +22,32 @@ export const PROVIDERS: ProviderDoc[] = [
     category: 'agent',
     platforms: ['windows', 'macos'],
     authMethods: [
-      'DPAPI or Keychain token store',
-      'Local Antigravity JSON credentials',
-      'Running local language server probe',
-      'Optional loopback PKCE OAuth',
+      'Tier 1: agy usage --json CLI probe',
+      'Tier 2: Native HTTPS/HTTP LS probe',
+      'Tier 3: state.vscdb, T3, Keychain & CredReadW',
+      'Tier 4: DPAPI / Keychain / portable vault',
     ],
     windowsSources: [
-      '%LOCALAPPDATA%\\Brim\\accounts.dpapi',
-      '~/.antigravity/ (oauth_creds.json, auth.json, credentials.json, accounts.json, token.json)',
-      '%APPDATA%\\Antigravity\\',
-      '%LOCALAPPDATA%\\Antigravity\\',
-      'Running language_server / agy process (--csrf_token + netstat loopback port)',
-      'BRIM_ANTIGRAVITY_CLIENT_ID / BRIM_ANTIGRAVITY_CLIENT_SECRET or %LOCALAPPDATA%\\Brim\\antigravity-oauth.json',
+      'agy usage --json (local Antigravity CLI, 4s timeout)',
+      'Running language_server / agy process (native HTTPS/HTTP loopback + --csrf_token)',
+      '%LOCALAPPDATA%\\Skive\\accounts.dpapi (auto-migrates legacy %LOCALAPPDATA%\\Brim\\accounts.dpapi)',
+      'Windows Credential Manager (CredReadW), state.vscdb (read-only SqlitePager), and T3 state',
+      '~/.antigravity/, %APPDATA%\\Antigravity\\, %LOCALAPPDATA%\\Antigravity\\',
+      'SKIVE_ANTIGRAVITY_CLIENT_ID / SKIVE_ANTIGRAVITY_CLIENT_SECRET or antigravity-oauth.json',
     ],
     macosSources: [
-      'Login Keychain: dev.gariqz.brim.accounts (account antigravity)',
+      'agy usage --json (local Antigravity CLI, 4s timeout)',
+      'Running language_server / agy process (ps -ax + lsof HTTPS/HTTP loopback)',
+      'Login Keychain: dev.gariqz.skive.accounts (account antigravity)',
       'Login Keychain: gemini (antigravity, supports go-keyring-base64:)',
-      '~/.antigravity/ (oauth_creds.json, auth.json, credentials.json, accounts.json, token.json)',
-      '~/Library/Application Support/Antigravity/',
-      'Running language_server / agy process (ps -ax + lsof loopback port)',
-      'BRIM_ANTIGRAVITY_CLIENT_ID / BRIM_ANTIGRAVITY_CLIENT_SECRET',
+      '~/Library/Application Support/Antigravity/, state.vscdb (read-only), and T3 state',
+      'SKIVE_ANTIGRAVITY_CLIENT_ID / SKIVE_ANTIGRAVITY_CLIENT_SECRET',
     ],
     windowsTracked: ['Session 5h', 'Weekly', 'Argon Weekly', 'Claude 5h', 'Claude Weekly'],
     endpointSummary:
-      'POST https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary and loadCodeAssist, with cloudcode-pa.googleapis.com fallback for incomplete responses.',
+      'POST https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary and loadCodeAssist, with local agy CLI and LS GetUserStatus probes.',
     notes:
-      'Brim never fails over a daily host 5xx or timeout onto production. If Cloud Code returns HTTP 403 or no OAuth client secret is configured, Brim probes the local language server at http://127.0.0.1:<port>/exa.language_server_pb.LanguageServerService/GetUserStatus using X-Codeium-Csrf-Token.',
+      'Skive probes four tiers in order before reporting AuthRequired. It never fails over a daily host 5xx or timeout onto production, and accounts export/import moves DPAPI or Keychain tokens portably with --passphrase-env.',
   },
   {
     id: 'claude_code',
@@ -72,7 +72,7 @@ export const PROVIDERS: ProviderDoc[] = [
     endpointSummary:
       'GET https://api.anthropic.com/api/oauth/usage (header anthropic-beta: oauth-2025-04-20); rotates via POST https://platform.claude.com/v1/oauth/token.',
     notes:
-      'Requires the user:profile scope when a scopes array is present. When an OAuth token is within 300 seconds of expiry, Brim rotates it proactively and updates writable file-backed credentials atomically.',
+      'Requires the user:profile scope when a scopes array is present. When an OAuth token is within 300 seconds of expiry, Skive rotates it proactively and updates writable file-backed credentials atomically.',
   },
   {
     id: 'codex',
@@ -99,7 +99,7 @@ export const PROVIDERS: ProviderDoc[] = [
     endpointSummary:
       'GET https://chatgpt.com/backend-api/wham/usage (ChatGPT-Account-Id header when available); refreshes via POST https://auth.openai.com/oauth/token.',
     notes:
-      'Subscription quota windows apply strictly to ChatGPT OAuth sessions created by codex login. If only OPENAI_API_KEY is present without ChatGPT OAuth tokens, Brim reports AuthRequired ("Usage not available for API key"). Proactive OAuth refresh runs 300 seconds before expiry or after 8 days since last_refresh.',
+      'Subscription quota windows apply strictly to ChatGPT OAuth sessions created by codex login. If only OPENAI_API_KEY is present without ChatGPT OAuth tokens, Skive reports AuthRequired ("Usage not available for API key"). Proactive OAuth refresh runs 300 seconds before expiry or after 8 days since last_refresh.',
   },
   {
     id: 'github_copilot',
@@ -158,7 +158,7 @@ export const PROVIDERS: ProviderDoc[] = [
     endpointSummary:
       'Connect-RPC POST https://api2.cursor.sh/aiserver.v1.DashboardService/GetCurrentPeriodUsage and GetPlanInfo (Connect-Protocol-Version: 1).',
     notes:
-      'Inspects state.vscdb read-only with a pure-Rust SqlitePager without locking the editor. When Cursor stores an OS-encrypted token starting with cursor-safe-storage:v1:, Brim does not attempt OS keychain decryption or elevation; it shows AuthRequired and points you to agent login.',
+      'Inspects state.vscdb read-only with a pure-Rust SqlitePager without locking the editor. When Cursor stores an OS-encrypted token starting with cursor-safe-storage:v1:, Skive does not attempt OS keychain decryption or elevation; it shows AuthRequired and points you to agent login.',
   },
   {
     id: 'kiro',
@@ -345,11 +345,11 @@ export const PROVIDERS: ProviderDoc[] = [
     platforms: ['windows', 'macos'],
     authMethods: ['Loopback TCP probe (250 ms)', 'Config nine_router_url', 'Optional API key'],
     windowsSources: [
-      '%LOCALAPPDATA%\\Brim\\config.json (nine_router_url, defaults to http://127.0.0.1:20128)',
+      '%LOCALAPPDATA%\\Skive\\config.json (nine_router_url, defaults to http://127.0.0.1:20128)',
       'NINE_ROUTER_API_KEY (optional)',
     ],
     macosSources: [
-      '~/Library/Application Support/Brim/config.json (nine_router_url, defaults to http://127.0.0.1:20128)',
+      '~/Library/Application Support/Skive/config.json (nine_router_url, defaults to http://127.0.0.1:20128)',
       'NINE_ROUTER_API_KEY (optional)',
     ],
     windowsTracked: ['Session 5h', 'Weekly'],

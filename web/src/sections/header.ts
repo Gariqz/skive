@@ -1,48 +1,34 @@
 import { RELEASE_INFO } from '../data/releases';
 
-function createBrimMarkSvg(): SVGSVGElement {
+function createSkiveMarkSvg(): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 64 64');
-  svg.setAttribute('width', '24');
-  svg.setAttribute('height', '24');
+  svg.setAttribute('width', '22');
+  svg.setAttribute('height', '22');
   svg.setAttribute('fill', 'none');
   svg.setAttribute('aria-hidden', 'true');
   svg.classList.add('brand-mark');
 
-  const arc = document.createElementNS(ns, 'path');
-  arc.setAttribute('d', 'M11 20C18 12.5 46 12.5 53 20');
-  arc.setAttribute('stroke', 'currentColor');
-  arc.setAttribute('stroke-width', '5.5');
-  arc.setAttribute('stroke-linecap', 'round');
+  const bar = document.createElementNS(ns, 'path');
+  bar.setAttribute('d', 'M13 10H57L51 22H13V10Z');
+  bar.setAttribute('fill', 'var(--ink-primary)');
 
-  const leftBar = document.createElementNS(ns, 'rect');
-  leftBar.setAttribute('x', '14');
-  leftBar.setAttribute('y', '29');
-  leftBar.setAttribute('width', '8.5');
-  leftBar.setAttribute('height', '24');
-  leftBar.setAttribute('rx', '4.25');
-  leftBar.setAttribute('fill', 'currentColor');
-  leftBar.setAttribute('fill-opacity', '0.88');
+  const tick1 = document.createElementNS(ns, 'path');
+  tick1.setAttribute('d', 'M13 27H48.5L45.5 33H13V27Z');
+  tick1.setAttribute('fill', 'var(--accent-teal)');
 
-  const centerBar = document.createElementNS(ns, 'rect');
-  centerBar.setAttribute('x', '27.75');
-  centerBar.setAttribute('y', '21');
-  centerBar.setAttribute('width', '8.5');
-  centerBar.setAttribute('height', '32');
-  centerBar.setAttribute('rx', '4.25');
-  centerBar.setAttribute('fill', 'currentColor');
+  const tick2 = document.createElementNS(ns, 'path');
+  tick2.setAttribute('d', 'M13 38H43L40 44H13V38Z');
+  tick2.setAttribute('fill', 'var(--ink-primary)');
+  tick2.setAttribute('fill-opacity', '0.72');
 
-  const rightBar = document.createElementNS(ns, 'rect');
-  rightBar.setAttribute('x', '41.5');
-  rightBar.setAttribute('y', '36');
-  rightBar.setAttribute('width', '8.5');
-  rightBar.setAttribute('height', '17');
-  rightBar.setAttribute('rx', '4.25');
-  rightBar.setAttribute('fill', 'currentColor');
-  rightBar.setAttribute('fill-opacity', '0.62');
+  const tick3 = document.createElementNS(ns, 'path');
+  tick3.setAttribute('d', 'M13 49H37.5L34.5 55H13V49Z');
+  tick3.setAttribute('fill', 'var(--ink-primary)');
+  tick3.setAttribute('fill-opacity', '0.40');
 
-  svg.append(arc, leftBar, centerBar, rightBar);
+  svg.append(bar, tick1, tick2, tick3);
   return svg;
 }
 
@@ -87,11 +73,11 @@ export function createHeader(onNavigate: (target: string) => void): HeaderHandle
   brand.className = 'brand-link';
   brand.href = '/';
   const brandName = document.createElement('span');
-  brandName.textContent = 'Brim';
+  brandName.textContent = 'Skive';
   const versionBadge = document.createElement('span');
   versionBadge.className = 'brand-version';
   versionBadge.textContent = RELEASE_INFO.version;
-  brand.append(createBrimMarkSvg(), brandName, versionBadge);
+  brand.append(createSkiveMarkSvg(), brandName, versionBadge);
 
   const nav = document.createElement('nav');
   nav.className = 'site-nav';
@@ -149,7 +135,7 @@ export function createHeader(onNavigate: (target: string) => void): HeaderHandle
     { label: 'Showcase', href: '/#showcase' },
     { label: '15 Providers', href: '/#providers' },
     { label: 'Benchmarks', href: '/#benchmarks' },
-    { label: 'Install Brim', href: '/#download' },
+    { label: 'Install Skive', href: '/#download' },
     { label: 'Documentation', href: '/docs' },
     { label: 'GitHub Releases', href: RELEASE_INFO.releaseUrl, external: true },
   ];

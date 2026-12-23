@@ -131,7 +131,7 @@ export function createInstallersSection(onNavigate: (target: string) => void): I
   const lead = document.createElement('p');
   lead.className = 'section-lead';
   lead.textContent =
-    'Run the installer script or download a release archive directly. Verify checksums locally and inspect detected auth paths with brim-cli doctor.';
+    'Run the installer script or download a release archive directly. Verify checksums locally and inspect detected auth paths with skive-cli doctor.';
 
   headCopy.append(h2, lead);
   head.append(headCopy);
@@ -246,8 +246,8 @@ export function createInstallersSection(onNavigate: (target: string) => void): I
     buildPlatformCard({
       icon: 'windows',
       title: 'Windows 10 / 11',
-      arch: 'x64 · Direct2D',
-      desc: 'Compiles or installs brim.exe and brim-cli.exe to %LOCALAPPDATA%\\Brim\\bin with Start Menu shortcut and DPAPI credential sealing.',
+      arch: 'x64 · Zero-WARP Win32',
+      desc: 'Installs skive.exe and skive-cli.exe to %LOCALAPPDATA%\\Skive\\bin, retires legacy Brim shortcuts cleanly while preserving user data, and seals tokens with DPAPI.',
       command: RELEASE_INFO.windowsPsCommand,
       cmdLabel: 'Windows PowerShell install command',
       primaryText: 'Download Setup (.exe)',
@@ -259,7 +259,7 @@ export function createInstallersSection(onNavigate: (target: string) => void): I
       icon: 'apple',
       title: 'macOS 13+',
       arch: 'Universal · arm64 + x86_64',
-      desc: 'Builds or installs Brim.app with non-activating AppKit NSPanel, Login Keychain storage, and brim-cli on your PATH.',
+      desc: 'Builds or installs Skive.app with non-activating AppKit NSPanel, Login Keychain storage, and skive-cli on your PATH.',
       command: RELEASE_INFO.macosShCommand,
       cmdLabel: 'macOS install command',
       primaryText: 'Download Universal DMG',
@@ -291,7 +291,7 @@ export function createInstallersSection(onNavigate: (target: string) => void): I
 
   const cliDoc = document.createElement('a');
   cliDoc.href = '/docs/cli';
-  cliDoc.textContent = 'brim-cli reference';
+  cliDoc.textContent = 'skive-cli reference';
   cliDoc.addEventListener('click', (ev) => {
     ev.preventDefault();
     onNavigate('/docs/cli');

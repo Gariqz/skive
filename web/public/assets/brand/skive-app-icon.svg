@@ -1,0 +1,10 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Skive app icon: flat obsidian instrument plate, crisp machined rim, zero glow -->
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#090B0E"/>
+  <rect x="17" y="17" width="222" height="222" rx="51" stroke="#26303D" stroke-width="2"/>
+  <line x1="68" y1="17" x2="188" y2="17" stroke="#F4F7FA" stroke-opacity="0.24" stroke-width="2"/>
+  <path d="M78.13 70.25H193.63L177.88 101.75H78.13V70.25Z" fill="#F4F7FA"/>
+  <path d="M78.13 114.88H171.31L163.44 130.63H78.13V114.88Z" fill="#22D3EE"/>
+  <path d="M78.13 143.75H156.88L149 159.5H78.13V143.75Z" fill="#F4F7FA" fill-opacity="0.76"/>
+  <path d="M78.13 172.63H142.44L134.56 188.38H78.13V172.63Z" fill="#F4F7FA" fill-opacity="0.42"/>
+</svg>

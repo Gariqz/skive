@@ -1,8 +1,8 @@
 {
-  "name": "brim-web",
+  "name": "skive-web",
   "private": true,
-  "version": "0.3.0",
-  "homepage": "https://brim-bg9.pages.dev",
+  "version": "0.4.0",
+  "homepage": "https://skive-app.pages.dev",
   "type": "module",
   "scripts": {
     "sync-assets": "node scripts/sync-assets.mjs",

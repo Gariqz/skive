@@ -33,32 +33,29 @@ html.lenis body {
 body {
   margin: 0;
   min-height: 100vh;
-  background:
-    radial-gradient(1200px 560px at 68% -120px, rgba(42, 196, 214, 0.08), transparent 68%),
-    radial-gradient(900px 440px at 18% -60px, rgba(10, 132, 255, 0.06), transparent 64%),
-    var(--bg-page);
+  background-color: var(--bg-page);
   color: var(--ink-primary);
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.6;
-  caret-color: var(--accent-blue-text);
+  caret-color: var(--accent-teal);
   overflow-x: clip;
 }
 
 /* Browser surface polish */
 ::selection {
-  background-color: rgba(10, 132, 255, 0.34);
-  color: #ffffff;
+  background-color: rgba(34, 211, 238, 0.26);
+  color: #f4f7fa;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-blue);
+  outline: 2px solid var(--accent-teal);
   outline-offset: 2px;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(180, 186, 198, 0.24) transparent;
+  scrollbar-color: rgba(168, 177, 190, 0.26) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -77,14 +74,14 @@ body {
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: rgba(180, 186, 198, 0.22);
+  background-color: rgba(168, 177, 190, 0.24);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(180, 186, 198, 0.36);
+  background-color: rgba(168, 177, 190, 0.4);
 }
 
 h1,
@@ -113,10 +110,10 @@ p {
 }
 
 a {
-  color: var(--accent-blue-text);
+  color: var(--accent-teal);
   text-underline-offset: 0.22em;
   text-decoration-thickness: 1px;
-  transition: color var(--dur-fast) var(--ease-brim);
+  transition: color var(--dur-fast) var(--ease-skive);
 }
 
 a:hover {
@@ -176,11 +173,11 @@ kbd {
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-pill);
   background: var(--accent-blue-fill);
-  color: #ffffff;
+  color: #f4f7fa;
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
-  transition: top var(--dur-fast) var(--ease-brim);
+  transition: top var(--dur-fast) var(--ease-skive);
 }
 
 .skip-link:focus-visible {

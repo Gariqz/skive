@@ -1,4 +1,4 @@
-import { mountBrimStage3D, type BrimStageController } from '../scene/brim-stage-3d';
+import { mountSkiveStage3D, type SkiveStageController } from '../scene/skive-stage-3d';
 
 function isMacClient(): boolean {
   if (typeof navigator === 'undefined') {
@@ -52,7 +52,7 @@ function createFactIcon(kind: 'layers' | 'cpu' | 'shield'): SVGSVGElement {
 
 export interface HeroSectionHandle {
   element: HTMLElement;
-  stage: BrimStageController;
+  stage: SkiveStageController;
   destroy: () => void;
 }
 
@@ -70,12 +70,12 @@ export function createHeroSection(onNavigate: (target: string) => void): HeroSec
   const h1 = document.createElement('h1');
   h1.id = 'hero-heading';
   h1.className = 'hero-title';
-  h1.textContent = 'AI coding quotas, anchored at the top edge';
+  h1.textContent = 'Top-edge quota telemetry for coding agents';
 
   const lead = document.createElement('p');
   lead.className = 'hero-lead';
   lead.textContent =
-    'Brim sits inside a compact top-bar notch on Windows and macOS, tracking session limits, weekly pools, reset countdowns, and burn-rate pace across 15 providers without stealing focus.';
+    'Skive runs as a zero-WARP Win32 notch on Windows and a non-activating NSPanel on macOS. It tracks 15 providers, routes tasks with stdio MCP and preflight checks, and discovers Antigravity credentials across four local tiers.';
 
   const actions = document.createElement('div');
   actions.className = 'hero-actions';
@@ -96,9 +96,9 @@ export function createHeroSection(onNavigate: (target: string) => void): HeroSec
   facts.className = 'hero-facts';
 
   const factItems: ReadonlyArray<{ icon: 'layers' | 'cpu' | 'shield'; text: string }> = [
-    { icon: 'layers', text: '15 providers auto-detected' },
-    { icon: 'cpu', text: 'Native Direct2D and AppKit' },
-    { icon: 'shield', text: 'Zero telemetry or relays' },
+    { icon: 'layers', text: 'Zero-WARP Win32 and AppKit' },
+    { icon: 'cpu', text: 'MCP server, advisor, and shell hooks' },
+    { icon: 'shield', text: '4-tier local auth, zero telemetry' },
   ];
 
   for (const item of factItems) {
@@ -112,7 +112,7 @@ export function createHeroSection(onNavigate: (target: string) => void): HeroSec
 
   const stageCol = document.createElement('div');
   stageCol.className = 'hero-stage-col';
-  const stage = mountBrimStage3D(stageCol);
+  const stage = mountSkiveStage3D(stageCol);
 
   container.append(copyCol, stageCol);
   section.append(container);

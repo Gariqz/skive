@@ -1,0 +1,7 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Skive mark: diagonal-bevel bar silhouette with 3 calibrated gauge ticks -->
+  <path d="M13 10H57L51 22H13V10Z" fill="currentColor"/>
+  <path d="M13 27H48.5L45.5 33H13V27Z" fill="currentColor"/>
+  <path d="M13 38H43L40 44H13V38Z" fill="currentColor" fill-opacity="0.72"/>
+  <path d="M13 49H37.5L34.5 55H13V49Z" fill="currentColor" fill-opacity="0.40"/>
+</svg>

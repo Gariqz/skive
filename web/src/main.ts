@@ -64,7 +64,7 @@ function createProviderSection(mountExplorer: (container: HTMLElement) => () => 
   const lead = document.createElement('p');
   lead.className = 'section-lead';
   lead.textContent =
-    'Inspect which CLI sessions, environment keys, DPAPI files, Keychain entries, and local proxies Brim checks on Windows and macOS.';
+    'Inspect which CLI sessions, environment keys, DPAPI vaults, Keychain entries, SQLite stores, and local probes Skive checks on Windows and macOS.';
 
   headCopy.append(h2, lead);
   head.append(headCopy);
@@ -173,7 +173,7 @@ function bootstrap(): void {
     carousel.bindScrollToSlide((index) => engine.scrollToSlide(index));
 
     activeView = 'landing';
-    document.title = 'Brim — Native top-bar AI coding quota monitor';
+    document.title = 'Skive — Zero-WARP native AI coding quota monitor';
 
     activeCleanup = () => {
       engine.destroy();
@@ -200,7 +200,7 @@ function bootstrap(): void {
       if (window.location.pathname !== nextUrl) {
         window.history.pushState(null, '', nextUrl);
       }
-      document.title = 'Documentation — Brim';
+      document.title = 'Documentation — Skive';
     });
 
     const docsMainEl = docsContainer.querySelector<HTMLElement>('.docs-main');
@@ -210,7 +210,7 @@ function bootstrap(): void {
     }
 
     activeView = 'docs';
-    document.title = 'Documentation — Brim';
+    document.title = 'Documentation — Skive';
     window.scrollTo({ top: 0, behavior: 'auto' });
 
     activeCleanup = () => {
