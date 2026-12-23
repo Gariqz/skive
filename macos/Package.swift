@@ -2,25 +2,25 @@
 import PackageDescription
 
 let package = Package(
-    name: "BrimMac",
+    name: "SkiveMac",
     platforms: [
         .macOS(.v13),
     ],
     products: [
         .executable(
-            name: "Brim",
-            targets: ["BrimMac"]
+            name: "Skive",
+            targets: ["SkiveMac"]
         ),
     ],
     targets: [
         .executableTarget(
-            name: "BrimMac",
-            path: "Sources/BrimMac"
+            name: "SkiveMac",
+            path: "Sources/SkiveMac"
         ),
         .testTarget(
-            name: "BrimMacTests",
-            dependencies: ["BrimMac"],
-            path: "Tests/BrimMacTests"
+            name: "SkiveMacTests",
+            dependencies: ["SkiveMac"],
+            path: "Tests/SkiveMacTests"
         ),
     ]
 )

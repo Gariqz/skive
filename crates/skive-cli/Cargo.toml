@@ -1,0 +1,18 @@
+[package]
+name = "skive-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Cross-platform CLI, MCP server, routing advisor, and JSON bridge for Skive"
+
+[[bin]]
+name = "skive-cli"
+path = "src/main.rs"
+
+[dependencies]
+skive-core = { path = "../skive-core" }
+chrono = { version = "0.4", features = ["clock", "serde"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"

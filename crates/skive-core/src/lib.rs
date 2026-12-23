@@ -1,0 +1,12 @@
+pub mod advisor;
+pub mod auth_discovery;
+pub mod config;
+pub mod crypto_store;
+pub mod http;
+pub mod ledger;
+pub mod mcp;
+pub mod model;
+pub mod providers;
+pub mod sqlite_vscdb;
+pub mod status_cache;
+pub mod ui;

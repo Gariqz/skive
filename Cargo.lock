@@ -39,51 +39,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "brim-cli"
-version = "0.3.0"
-dependencies = [
- "brim-core",
- "chrono",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "brim-core"
-version = "0.3.0"
-dependencies = [
- "base64",
- "chrono",
- "serde",
- "serde_json",
- "sha2",
- "ureq",
- "url",
- "windows",
-]
-
-[[package]]
-name = "brim-installer"
-version = "0.3.0"
-dependencies = [
- "brim-core",
- "flate2",
- "sha2",
- "windows",
- "windows-numerics",
-]
-
-[[package]]
-name = "brim-win"
-version = "0.3.0"
-dependencies = [
- "brim-core",
- "chrono",
- "windows",
- "windows-numerics",
-]
-
-[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -598,6 +553,50 @@ name = "simd-adler32"
 version = "0.3.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
+
+[[package]]
+name = "skive-cli"
+version = "0.4.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "skive-core",
+]
+
+[[package]]
+name = "skive-core"
+version = "0.4.0"
+dependencies = [
+ "base64",
+ "chrono",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2",
+ "ureq",
+ "windows",
+]
+
+[[package]]
+name = "skive-installer"
+version = "0.4.0"
+dependencies = [
+ "flate2",
+ "sha2",
+ "skive-core",
+ "windows",
+ "windows-numerics",
+]
+
+[[package]]
+name = "skive-win"
+version = "0.4.0"
+dependencies = [
+ "chrono",
+ "skive-core",
+ "windows",
+]
 
 [[package]]
 name = "slab"
