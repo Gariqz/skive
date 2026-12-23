@@ -46,8 +46,8 @@ fn main() {
         return;
     }
 
-    println!("cargo:rerun-if-changed=../../assets/brand/brim.rc");
-    println!("cargo:rerun-if-changed=../../assets/brand/brim.ico");
+    println!("cargo:rerun-if-changed=../../assets/brand/skive.rc");
+    println!("cargo:rerun-if-changed=../../assets/brand/skive.ico");
 
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
@@ -56,9 +56,9 @@ fn main() {
         .join("..")
         .join("assets")
         .join("brand");
-    let rc_path = brand_dir.join("brim.rc");
-    let ico_path = brand_dir.join("brim.ico");
-    let res_path = out_dir.join("brim.res");
+    let rc_path = brand_dir.join("skive.rc");
+    let ico_path = brand_dir.join("skive.ico");
+    let res_path = out_dir.join("skive.res");
 
     if !rc_path.exists() || !ico_path.exists() {
         panic!(

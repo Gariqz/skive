@@ -10,9 +10,9 @@ mod win {
         InstallerFrameLayout, InstallerScreen, InstallerViewState, LIVE_PAD, SHELL_H, SHELL_RADIUS,
         SHELL_W,
     };
-    use brim_core::config::AppConfig;
-    use brim_core::model::ProviderId;
-    use brim_core::ui::theme::system_is_dark;
+    use skive_core::config::AppConfig;
+    use skive_core::model::ProviderId;
+    use skive_core::ui::theme::system_is_dark;
     use std::cell::RefCell;
     use std::collections::VecDeque;
     use std::path::PathBuf;
@@ -267,7 +267,7 @@ mod win {
             let queue = Arc::clone(&self.bg_queue);
             std::thread::spawn(move || {
                 let detected: Vec<ProviderId> =
-                    brim_core::providers::registry::detect_all_providers(&AppConfig::default())
+                    skive_core::providers::registry::detect_all_providers(&AppConfig::default())
                         .into_iter()
                         .filter_map(|(id, found)| found.then_some(id))
                         .collect();
@@ -332,7 +332,7 @@ mod win {
             self.view.step_index = 0;
             self.view.progress = 0.0;
             self.target_progress = 0.06;
-            self.view.status_message = "Stopping running Brim processes".to_string();
+            self.view.status_message = "Stopping running Skive processes".to_string();
             self.view.hover = None;
             self.view.pressed = None;
             self.pending_install_done = None;
@@ -401,14 +401,14 @@ mod win {
                     self.view.pressed = None;
                     self.view.screen = InstallerScreen::UninstallConfirm;
                 }
-                InstallerAction::LaunchBrim => {
+                InstallerAction::LaunchSkive => {
                     let dir = self
                         .view
                         .receipt
                         .as_ref()
                         .map(|r| r.install_dir.clone())
                         .unwrap_or_else(|| self.view.options.install_dir.clone());
-                    match installer::launch_brim_binary(&dir) {
+                    match installer::launch_skive_binary(&dir) {
                         Ok(()) => return PostAction::Destroy,
                         Err(message) => {
                             self.view.hover = None;
@@ -536,7 +536,7 @@ mod win {
                                     self.target_progress = 1.0;
                                     self.view.step_index = 3;
                                     self.view.status_message =
-                                        "Brim has been uninstalled".to_string();
+                                        "Skive has been uninstalled".to_string();
                                     if self.reduce_motion || self.view.progress >= 0.995 {
                                         self.view.progress = 1.0;
                                         self.view.screen = InstallerScreen::UninstallComplete;
@@ -949,10 +949,10 @@ mod win {
             let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 
             let hinst = GetModuleHandleW(None).map_err(|e| format!("GetModuleHandleW: {e}"))?;
-            let cls_name: Vec<u16> = "BrimInstallerClass\0".encode_utf16().collect();
-            let title: Vec<u16> = "Brim Setup\0".encode_utf16().collect();
+            let cls_name: Vec<u16> = "SkiveInstallerClass\0".encode_utf16().collect();
+            let title: Vec<u16> = "Skive Setup\0".encode_utf16().collect();
 
-            // `assets/brand/brim.rc` declares `1 ICON "brim.ico"`.
+            // `assets/brand/skive.rc` declares `1 ICON "skive.ico"`.
             let app_ico = LoadIconW(Some(hinst.into()), PCWSTR(1usize as *const u16))
                 .ok()
                 .or_else(|| LoadIconW(None, IDI_APPLICATION).ok());
@@ -1067,7 +1067,7 @@ mod win {
 #[cfg(target_os = "windows")]
 use crate::ui::{InstallerAction, InstallerScreen, HEADER_H};
 #[cfg(target_os = "windows")]
-use brim_core::ui::layout::RectF;
+use skive_core::ui::layout::RectF;
 #[cfg(target_os = "windows")]
 use std::path::{Path, PathBuf};
 
@@ -1128,7 +1128,7 @@ pub(crate) fn action_for_key(
         VK_RETURN_CODE => match screen {
             InstallerScreen::Welcome => Some(InstallerAction::Install),
             InstallerScreen::Complete => Some(if launch_after {
-                InstallerAction::LaunchBrim
+                InstallerAction::LaunchSkive
             } else {
                 InstallerAction::Done
             }),
@@ -1165,7 +1165,7 @@ pub(crate) fn resolve_preferred_dir(
     }
     if start_uninstall {
         if let Some(dir) = current_exe_dir {
-            if dir.join("brim.exe").is_file() || dir.join("brim-cli.exe").is_file() {
+            if dir.join("skive.exe").is_file() || dir.join("skive-cli.exe").is_file() {
                 return Some(dir.to_path_buf());
             }
         }
@@ -1209,7 +1209,7 @@ mod tests {
         );
         assert_eq!(
             action_for_key(VK_RETURN_CODE, &InstallerScreen::Complete, true, false),
-            Some(InstallerAction::LaunchBrim)
+            Some(InstallerAction::LaunchSkive)
         );
         assert_eq!(
             action_for_key(VK_RETURN_CODE, &InstallerScreen::Complete, false, false),

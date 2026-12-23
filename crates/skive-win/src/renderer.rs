@@ -1,70 +1,32 @@
-use crate::icons::{draw_icon, IconKind};
-use crate::logos::{LogoAtlas, LogoBitmapCache, LogoTone};
-use brim_core::config::{AppConfig, NotchPlacement, ThemeMode};
-use brim_core::model::{
+//! Zero-WARP Skive CPU SDF + Hybrid Typography renderer.
+//! Writes premultiplied BGRA directly into caller-owned `LayeredSurface.bits` (zero intermediate copy).
+
+use crate::icons::{draw_icon, draw_refresh_rotated, draw_skive_app_tile, draw_skive_mark, IconKind};
+use crate::logos::draw_provider_logo;
+use crate::sdf::Canvas;
+use crate::text::{TextEngine, TextStyle};
+use chrono::{DateTime, Utc};
+use skive_core::advisor::best_available;
+use skive_core::config::{AppConfig, NotchPlacement, ThemeMode};
+use skive_core::ledger::SparklineSummary;
+use skive_core::model::{
     format_duration_compact, format_relative_age, AccountSnapshot, FreshnessState, NumberMode,
     ProviderId, ProviderSnapshot, QuotaWindow,
 };
-use brim_core::ui::layout::{
+use skive_core::ui::layout::{
     collapsed_item_width, collapsed_notch_entries, compute_layout_at, ActivePage, ComputedLayout,
     DesktopWorkArea, HitAction, RectF, EAR_R, EXPANDED_W, OUTER_PAD, QUOTA_ROW_H,
 };
-use brim_core::ui::theme::{ColorRgba, ThemePalette};
-use chrono::{DateTime, Utc};
-use std::os::windows::ffi::OsStrExt;
-use windows::core::{Interface, IUnknown, PCWSTR};
-use windows::Win32::Graphics::Direct2D::Common::{
-    D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_BEZIER_SEGMENT, D2D1_COLOR_F, D2D1_FIGURE_BEGIN_FILLED,
-    D2D1_FIGURE_END_CLOSED, D2D1_GRADIENT_STOP, D2D1_PIXEL_FORMAT, D2D_RECT_F,
-};
-use windows::Win32::Graphics::Direct2D::{
-    D2D1CreateFactory, ID2D1Brush, ID2D1Factory, ID2D1LinearGradientBrush, ID2D1PathGeometry,
-    ID2D1RadialGradientBrush, ID2D1RenderTarget, ID2D1SolidColorBrush, ID2D1StrokeStyle,
-    D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1_CAP_STYLE_ROUND, D2D1_DRAW_TEXT_OPTIONS_CLIP,
-    D2D1_ELLIPSE, D2D1_EXTEND_MODE_CLAMP, D2D1_FACTORY_TYPE_SINGLE_THREADED, D2D1_GAMMA_2_2,
-    D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES, D2D1_LINE_JOIN_ROUND,
-    D2D1_RADIAL_GRADIENT_BRUSH_PROPERTIES, D2D1_RENDER_TARGET_PROPERTIES,
-    D2D1_RENDER_TARGET_TYPE_DEFAULT, D2D1_ROUNDED_RECT, D2D1_STROKE_STYLE_PROPERTIES,
-    D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE,
-};
-use windows::Win32::Graphics::DirectWrite::{
-    DWriteCreateFactory, IDWriteFactory, IDWriteTextFormat, IDWriteTypography,
-    DWRITE_FACTORY_TYPE_SHARED, DWRITE_FONT_FEATURE, DWRITE_FONT_FEATURE_TAG_TABULAR_FIGURES,
-    DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_WEIGHT_MEDIUM,
-    DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_MEASURING_MODE_NATURAL,
-    DWRITE_PARAGRAPH_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_NEAR, DWRITE_TEXT_ALIGNMENT_CENTER,
-    DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_TEXT_ALIGNMENT_TRAILING, DWRITE_TEXT_RANGE,
-    DWRITE_WORD_WRAPPING_NO_WRAP, DWRITE_WORD_WRAPPING_WRAP,
-};
-use windows::Win32::Graphics::Imaging::{
-    CLSID_WICImagingFactory, GUID_ContainerFormatPng, GUID_WICPixelFormat32bppPBGRA, IWICBitmap,
-    IWICBitmapEncoder, IWICBitmapFrameEncode, IWICImagingFactory, WICBitmapCacheOnDemand,
-    WICBitmapEncoderNoCache, WICBitmapLockRead, WICRect,
-};
-use windows::Win32::System::Com::{
-    CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED,
-};
-use windows_numerics::{Matrix3x2, Vector2};
+use skive_core::ui::theme::{ColorRgba, ThemePalette};
 
-pub(crate) trait D2dColorExt {
-    fn d2d(self) -> D2D1_COLOR_F;
-}
-
-impl D2dColorExt for ColorRgba {
-    fn d2d(self) -> D2D1_COLOR_F {
-        D2D1_COLOR_F {
-            r: self.r,
-            g: self.g,
-            b: self.b,
-            a: self.a,
-        }
-    }
-}
+pub const SPLASH_W: f32 = 296.0;
+pub const SPLASH_H: f32 = 180.0;
 
 #[derive(Debug, Clone)]
 pub struct RenderInput<'a> {
     pub cfg: &'a AppConfig,
     pub snapshots: &'a [ProviderSnapshot],
+    pub sparklines: &'a [SparklineSummary],
     pub page: ActivePage,
     pub expand_phase: f32,
     pub mode_thumb: f32,
@@ -80,9 +42,6 @@ pub struct RenderInput<'a> {
     pub area: DesktopWorkArea,
 }
 
-pub const SPLASH_W: f32 = 312.0;
-pub const SPLASH_H: f32 = 196.0;
-
 #[derive(Debug, Clone)]
 pub struct SplashRenderInput<'a> {
     pub progress: f32,
@@ -93,152 +52,30 @@ pub struct SplashRenderInput<'a> {
     pub system_dark: bool,
 }
 
-pub struct TextStyles {
-    pub ui_title: IDWriteTextFormat,
-    pub ui_splash_title: IDWriteTextFormat,
-    pub ui_splash_sub: IDWriteTextFormat,
-    pub ui_card_title: IDWriteTextFormat,
-    pub ui_section: IDWriteTextFormat,
-    pub ui_body: IDWriteTextFormat,
-    pub ui_body_med: IDWriteTextFormat,
-    pub ui_label: IDWriteTextFormat,
-    pub ui_meta: IDWriteTextFormat,
-    pub ui_small: IDWriteTextFormat,
-    pub ui_small_right: IDWriteTextFormat,
-    pub ui_small_center: IDWriteTextFormat,
-    pub ui_btn_center: IDWriteTextFormat,
-    pub ui_micro: IDWriteTextFormat,
-    pub ui_notch_num: IDWriteTextFormat,
-    pub ui_pct_num: IDWriteTextFormat,
+pub struct FramePlan {
+    pub w_px: u32,
+    pub h_px: u32,
+    pub crop_x_px: i32,
+    pub crop_x_dip: f32,
+    pub layout: ComputedLayout,
 }
 
-pub struct D2dEngine {
-    pub d2d: ID2D1Factory,
-    pub dwrite: IDWriteFactory,
-    pub wic: IWICImagingFactory,
-    pub stroke_round: ID2D1StrokeStyle,
-    pub tab_typo: IDWriteTypography,
-    pub styles: TextStyles,
-    pub logo_atlas: LogoAtlas,
-    logo_cache: LogoBitmapCache,
-    bitmap: Option<(u32, u32, IWICBitmap, ID2D1RenderTarget)>,
+pub struct SkiveEngine {
+    pub text: TextEngine,
 }
 
-impl D2dEngine {
-    pub fn new() -> Result<Self, String> {
-        unsafe {
-            let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-            let wic: IWICImagingFactory =
-                CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)
-                    .map_err(|e| format!("WIC factory: {e}"))?;
-            let d2d: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)
-                .map_err(|e| format!("D2D1CreateFactory: {e}"))?;
-            let dwrite: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)
-                .map_err(|e| format!("DWriteCreateFactory: {e}"))?;
-
-            let stroke_props = D2D1_STROKE_STYLE_PROPERTIES {
-                startCap: D2D1_CAP_STYLE_ROUND,
-                endCap: D2D1_CAP_STYLE_ROUND,
-                dashCap: D2D1_CAP_STYLE_ROUND,
-                lineJoin: D2D1_LINE_JOIN_ROUND,
-                miterLimit: 4.0,
-                ..Default::default()
-            };
-            let stroke_round = d2d
-                .CreateStrokeStyle(&stroke_props, None)
-                .map_err(|e| format!("CreateStrokeStyle: {e}"))?;
-
-            let tab_typo = dwrite
-                .CreateTypography()
-                .map_err(|e| format!("CreateTypography: {e}"))?;
-            tab_typo
-                .AddFontFeature(DWRITE_FONT_FEATURE {
-                    nameTag: DWRITE_FONT_FEATURE_TAG_TABULAR_FIGURES,
-                    parameter: 1,
-                })
-                .map_err(|e| format!("AddFontFeature(tnum): {e}"))?;
-
-            let styles = create_styles(&dwrite)?;
-            let logo_atlas = LogoAtlas::load(&wic)?;
-
-            Ok(Self {
-                d2d,
-                dwrite,
-                wic,
-                stroke_round,
-                tab_typo,
-                styles,
-                logo_atlas,
-                logo_cache: LogoBitmapCache::default(),
-                bitmap: None,
-            })
+impl SkiveEngine {
+    pub fn new() -> Self {
+        Self {
+            text: TextEngine::new(),
         }
     }
 
-    fn ensure_target(
-        &mut self,
-        w_px: u32,
-        h_px: u32,
-        dpi: u32,
-    ) -> Result<(IWICBitmap, ID2D1RenderTarget), String> {
-        if let Some((bw, bh, bmp, rt)) = &self.bitmap {
-            if *bw == w_px && *bh == h_px {
-                unsafe {
-                    rt.SetDpi(dpi as f32, dpi as f32);
-                }
-                return Ok((bmp.clone(), rt.clone()));
-            }
-        }
-        unsafe {
-            let bmp = self
-                .wic
-                .CreateBitmap(
-                    w_px,
-                    h_px,
-                    &GUID_WICPixelFormat32bppPBGRA,
-                    WICBitmapCacheOnDemand,
-                )
-                .map_err(|e| format!("CreateBitmap({w_px}x{h_px}): {e}"))?;
-            let props = D2D1_RENDER_TARGET_PROPERTIES {
-                r#type: D2D1_RENDER_TARGET_TYPE_DEFAULT,
-                pixelFormat: D2D1_PIXEL_FORMAT {
-                    format: windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM,
-                    alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
-                },
-                dpiX: dpi as f32,
-                dpiY: dpi as f32,
-                ..Default::default()
-            };
-            let rt = self
-                .d2d
-                .CreateWicBitmapRenderTarget(&bmp, &props)
-                .map_err(|e| format!("CreateWicBitmapRenderTarget: {e}"))?;
-            let _ = rt.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
-            rt.SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-            self.logo_cache.clear();
-            self.bitmap = Some((w_px, h_px, bmp.clone(), rt.clone()));
-            Ok((bmp, rt))
-        }
+    pub fn trim_expanded(&mut self) {
+        self.text.trim_expanded();
     }
 
-    pub fn render_to_bgra(
-        &mut self,
-        input: &RenderInput<'_>,
-        dpi: u32,
-    ) -> Result<(u32, u32, ComputedLayout, Vec<u8>), String> {
-        let (w_px, h_px, _, _, layout, pixels) =
-            self.render_to_bgra_with_mode(input, dpi, false)?;
-        Ok((w_px, h_px, layout, pixels))
-    }
-
-    /// Renders to a BGRA buffer, optionally shrinking the WIC bitmap and D2D target to just the
-    /// collapsed notch bounding box (`~290x32`) when settled at `expand_phase == 0.0`.
-    pub fn render_to_bgra_with_mode(
-        &mut self,
-        input: &RenderInput<'_>,
-        dpi: u32,
-        compact_idle: bool,
-    ) -> Result<(u32, u32, i32, f32, ComputedLayout, Vec<u8>), String> {
+    pub fn plan_frame(input: &RenderInput<'_>, dpi: u32, compact_idle: bool) -> FramePlan {
         let layout = compute_layout_at(
             input.cfg,
             input.snapshots,
@@ -249,108 +86,83 @@ impl D2dEngine {
             input.oauth_pending,
             input.now,
         );
-        let scale = dpi as f32 / 96.0;
-        let (w_px, h_px, crop_x_px, actual_crop_x_dip) =
-            if compact_idle && input.expand_phase <= 0.0001 {
-                let pad_x = if layout.is_notch_attached { 8.0 } else { 2.0 };
-                let crop_x_dip = (layout.collapsed_rect.x - pad_x).floor().max(0.0);
-                let crop_right_dip = (layout.collapsed_rect.right() + pad_x)
-                    .ceil()
-                    .min(layout.host_w);
-                let crop_x_px = (crop_x_dip * scale).floor() as i32;
-                let actual_crop_x_dip = crop_x_px as f32 / scale;
-                let crop_w_dip = (crop_right_dip - actual_crop_x_dip).max(1.0);
-                let w_px = (crop_w_dip * scale).ceil().max(1.0) as u32;
-                let h_px = (layout.host_h * scale).ceil().max(1.0) as u32;
-                (w_px, h_px, crop_x_px, actual_crop_x_dip)
-            } else {
-                let w_px = (layout.host_w * scale).ceil().max(1.0) as u32;
-                let h_px = (layout.host_h * scale).ceil().max(1.0) as u32;
-                (w_px, h_px, 0, 0.0)
-            };
-
-        let (bmp, rt) = self.ensure_target(w_px, h_px, dpi)?;
-        let pal = ThemePalette::resolve(input.cfg.theme, input.system_dark);
-
-        unsafe {
-            rt.BeginDraw();
-            rt.SetTransform(&Matrix3x2::identity());
-            rt.Clear(Some(&D2D1_COLOR_F {
-                r: 0.0,
-                g: 0.0,
-                b: 0.0,
-                a: 0.0,
-            }));
-            if actual_crop_x_dip.abs() > 0.001 {
-                rt.SetTransform(&Matrix3x2::translation(-actual_crop_x_dip, 0.0));
-            }
-
-            draw_frame(
-                &self.d2d,
-                &self.dwrite,
-                &rt,
-                &self.stroke_round,
-                &self.tab_typo,
-                &self.styles,
-                &self.logo_atlas,
-                &mut self.logo_cache,
-                pal,
-                input,
-                &layout,
-            )?;
-
-            rt.SetTransform(&Matrix3x2::identity());
-            rt.EndDraw(None, None)
-                .map_err(|e| format!("EndDraw: {e}"))?;
-
-            let pixels = extract_locked_pbgra(&bmp, w_px, h_px)?;
-            Ok((w_px, h_px, crop_x_px, actual_crop_x_dip, layout, pixels))
+        let scale = (dpi as f32 / 96.0).max(1.0);
+        let (w_px, h_px, crop_x_px, crop_x_dip) = if compact_idle && input.expand_phase <= 0.0001 {
+            let pad_x = if layout.is_notch_attached { 8.0 } else { 2.0 };
+            let crop_x_dip_raw = (layout.collapsed_rect.x - pad_x).floor().max(0.0);
+            let crop_right_dip = (layout.collapsed_rect.right() + pad_x)
+                .ceil()
+                .min(layout.host_w);
+            let crop_x_px = (crop_x_dip_raw * scale).floor() as i32;
+            let crop_x_dip = crop_x_px as f32 / scale;
+            let crop_w_dip = (crop_right_dip - crop_x_dip).max(1.0);
+            let w_px = (crop_w_dip * scale).ceil().max(1.0) as u32;
+            let h_px = (layout.host_h * scale).ceil().max(1.0) as u32;
+            (w_px, h_px, crop_x_px, crop_x_dip)
+        } else {
+            let w_px = (layout.host_w * scale).ceil().max(1.0) as u32;
+            let h_px = (layout.host_h * scale).ceil().max(1.0) as u32;
+            (w_px, h_px, 0, 0.0)
+        };
+        FramePlan {
+            w_px,
+            h_px,
+            crop_x_px,
+            crop_x_dip,
+            layout,
         }
     }
 
-    pub fn render_splash_to_bgra(
+    pub fn render_into_surface(
         &mut self,
+        bits: &mut [u8],
+        plan: &FramePlan,
+        input: &RenderInput<'_>,
+        dpi: u32,
+        prefer_dwrite: bool,
+    ) {
+        let mut canvas = Canvas::new(bits, plan.w_px, plan.h_px, dpi);
+        canvas.clear_transparent();
+        if plan.crop_x_dip.abs() > 0.001 {
+            canvas.set_origin_dip(plan.crop_x_dip, 0.0);
+        }
+        let pal = ThemePalette::resolve(input.cfg.theme, input.system_dark);
+        let use_dw = prefer_dwrite || input.expand_phase > 0.01;
+        draw_frame(&mut canvas, &mut self.text, pal, input, &plan.layout, use_dw);
+    }
+
+    pub fn plan_splash(dpi: u32) -> (u32, u32, f32) {
+        let pad = 16.0f32;
+        let scale = (dpi as f32 / 96.0).max(1.0);
+        let w_px = ((SPLASH_W + pad * 2.0) * scale).ceil().max(1.0) as u32;
+        let h_px = ((SPLASH_H + pad * 2.0) * scale).ceil().max(1.0) as u32;
+        (w_px, h_px, pad)
+    }
+
+    pub fn render_splash_into_surface(
+        &mut self,
+        bits: &mut [u8],
+        w_px: u32,
+        h_px: u32,
+        pad_dip: f32,
         input: &SplashRenderInput<'_>,
         dpi: u32,
-    ) -> Result<(u32, u32, Vec<u8>), String> {
-        let pad = 16.0f32;
-        let host_w = SPLASH_W + pad * 2.0;
-        let host_h = SPLASH_H + pad * 2.0;
-        let scale_dpi = dpi as f32 / 96.0;
-        let w_px = (host_w * scale_dpi).ceil().max(1.0) as u32;
-        let h_px = (host_h * scale_dpi).ceil().max(1.0) as u32;
-
-        let (bmp, rt) = self.ensure_target(w_px, h_px, dpi)?;
+    ) {
+        let mut canvas = Canvas::new(bits, w_px, h_px, dpi);
+        canvas.clear_transparent();
         let pal = ThemePalette::resolve(input.theme, input.system_dark);
-
-        unsafe {
-            rt.BeginDraw();
-            rt.SetTransform(&Matrix3x2::identity());
-            rt.Clear(Some(&D2D1_COLOR_F {
-                r: 0.0,
-                g: 0.0,
-                b: 0.0,
-                a: 0.0,
-            }));
-
-            draw_splash_card(
-                &rt,
-                &self.styles,
-                &self.logo_atlas,
-                &mut self.logo_cache,
-                pal,
-                input,
-                RectF::new(pad, pad, SPLASH_W, SPLASH_H),
-            )?;
-
-            rt.EndDraw(None, None)
-                .map_err(|e| format!("Splash EndDraw: {e}"))?;
-
-            let pixels = extract_locked_pbgra(&bmp, w_px, h_px)?;
-            Ok((w_px, h_px, pixels))
-        }
+        // Splash uses pure GDI rasterizer to stay zero-DirectWrite during startup!
+        draw_splash_card(
+            &mut canvas,
+            &mut self.text,
+            pal,
+            input,
+            RectF::new(pad_dip, pad_dip, SPLASH_W, SPLASH_H),
+            false,
+        );
     }
 
+    #[cfg(feature = "proof")]
     pub fn render_splash_to_png(
         &mut self,
         path: &std::path::Path,
@@ -358,1106 +170,157 @@ impl D2dEngine {
         dpi: u32,
     ) -> Result<(u32, u32), String> {
         let pad = 28.0f32;
-        let host_w = SPLASH_W + pad * 2.0;
-        let host_h = SPLASH_H + pad * 2.0;
-        let scale_dpi = dpi as f32 / 96.0;
-        let w_px = (host_w * scale_dpi).ceil().max(1.0) as u32;
-        let h_px = (host_h * scale_dpi).ceil().max(1.0) as u32;
-
-        let (bmp, rt) = self.ensure_target(w_px, h_px, dpi)?;
+        let scale = (dpi as f32 / 96.0).max(1.0);
+        let w_px = ((SPLASH_W + pad * 2.0) * scale).ceil().max(1.0) as u32;
+        let h_px = ((SPLASH_H + pad * 2.0) * scale).ceil().max(1.0) as u32;
+        let mut buf = vec![0u8; (w_px as usize) * (h_px as usize) * 4];
+        let mut canvas = Canvas::new(&mut buf, w_px, h_px, dpi);
         let pal = ThemePalette::resolve(input.theme, input.system_dark);
-
-        unsafe {
-            rt.BeginDraw();
-            rt.SetTransform(&Matrix3x2::identity());
-            let bg_clear = if pal.is_dark {
-                ColorRgba::from_hex(0x0D131D, 1.0)
-            } else {
-                ColorRgba::from_hex(0xDCE6F2, 1.0)
-            };
-            rt.Clear(Some(&bg_clear.d2d()));
-
-            let dummy_layout = ComputedLayout {
-                host_w,
-                host_h,
-                collapsed_rect: RectF::zero(),
-                expanded_rect: RectF::zero(),
-                current_rect: RectF::zero(),
-                is_notch_attached: false,
-                header_rect: RectF::zero(),
-                content_clip_rect: RectF::zero(),
-                footer_rect: RectF::zero(),
-                footer_bar_rect: RectF::zero(),
-                footer_capsule_rect: None,
-                quit_btn_rect: None,
-                mode_seg_rect: RectF::zero(),
-                max_scroll: 0.0,
-                content_total_h: 0.0,
-                hits: Vec::new(),
-                settings_rows: Vec::new(),
-                settings_info: None,
-                overview_cards: Vec::new(),
-            };
-            draw_proof_backdrop(&rt, pal, NotchPlacement::BelowBarCenter, &dummy_layout)?;
-            draw_splash_card(
-                &rt,
-                &self.styles,
-                &self.logo_atlas,
-                &mut self.logo_cache,
-                pal,
-                input,
-                RectF::new(pad, pad, SPLASH_W, SPLASH_H),
-            )?;
-            rt.EndDraw(None, None)
-                .map_err(|e| format!("Splash PNG EndDraw: {e}"))?;
-            save_wic_bitmap_png(&self.wic, &bmp, path, w_px, h_px)?;
-            Ok((w_px, h_px))
-        }
+        canvas.draw_proof_backdrop(pal, false);
+        draw_splash_card(
+            &mut canvas,
+            &mut self.text,
+            pal,
+            input,
+            RectF::new(pad, pad, SPLASH_W, SPLASH_H),
+            true,
+        );
+        crate::png::write_pbgra_png(path, w_px, h_px, &buf)?;
+        Ok((w_px, h_px))
     }
 
+    #[cfg(feature = "proof")]
     pub fn render_to_png(
         &mut self,
         path: &std::path::Path,
         input: &RenderInput<'_>,
         dpi: u32,
-        backdrop: Option<ColorRgba>,
     ) -> Result<(u32, u32), String> {
-        let layout = compute_layout_at(
-            input.cfg,
-            input.snapshots,
-            input.page,
-            input.expand_phase,
-            input.scroll_y,
-            input.area,
-            input.oauth_pending,
-            input.now,
-        );
-        let scale = dpi as f32 / 96.0;
-        let w_px = (layout.host_w * scale).ceil().max(1.0) as u32;
-        let h_px = (layout.host_h * scale).ceil().max(1.0) as u32;
-
-        let (bmp, rt) = self.ensure_target(w_px, h_px, dpi)?;
+        let plan = Self::plan_frame(input, dpi, false);
+        let mut buf = vec![0u8; (plan.w_px as usize) * (plan.h_px as usize) * 4];
+        let mut canvas = Canvas::new(&mut buf, plan.w_px, plan.h_px, dpi);
         let pal = ThemePalette::resolve(input.cfg.theme, input.system_dark);
-
-        unsafe {
-            rt.BeginDraw();
-            rt.SetTransform(&Matrix3x2::identity());
-            let clear = backdrop.map(|c| c.d2d()).unwrap_or(D2D1_COLOR_F {
-                r: 0.0,
-                g: 0.0,
-                b: 0.0,
-                a: 0.0,
-            });
-            rt.Clear(Some(&clear));
-
-            if backdrop.is_some() {
-                draw_proof_backdrop(&rt, pal, input.cfg.placement, &layout)?;
-            }
-
-            draw_frame(
-                &self.d2d,
-                &self.dwrite,
-                &rt,
-                &self.stroke_round,
-                &self.tab_typo,
-                &self.styles,
-                &self.logo_atlas,
-                &mut self.logo_cache,
-                pal,
-                input,
-                &layout,
-            )?;
-            rt.EndDraw(None, None)
-                .map_err(|e| format!("EndDraw: {e}"))?;
-
-            save_wic_bitmap_png(&self.wic, &bmp, path, w_px, h_px)?;
-            Ok((w_px, h_px))
-        }
+        canvas.draw_proof_backdrop(pal, input.cfg.placement == NotchPlacement::NotchTopCenter);
+        let use_dw = input.expand_phase > 0.01;
+        draw_frame(&mut canvas, &mut self.text, pal, input, &plan.layout, use_dw);
+        crate::png::write_pbgra_png(path, plan.w_px, plan.h_px, &buf)?;
+        Ok((plan.w_px, plan.h_px))
     }
 }
 
-unsafe fn extract_locked_pbgra(
-    bmp: &IWICBitmap,
-    w_px: u32,
-    h_px: u32,
-) -> Result<Vec<u8>, String> {
-    let lock = bmp
-        .Lock(
-            &WICRect {
-                X: 0,
-                Y: 0,
-                Width: w_px as i32,
-                Height: h_px as i32,
-            },
-            WICBitmapLockRead.0 as u32,
-        )
-        .map_err(|e| format!("Lock bitmap: {e}"))?;
-    let stride = lock.GetStride().map_err(|e| format!("GetStride: {e}"))? as usize;
-    let mut size = 0u32;
-    let mut ptr: *mut u8 = std::ptr::null_mut();
-    lock.GetDataPointer(&mut size, &mut ptr)
-        .map_err(|e| format!("GetDataPointer: {e}"))?;
-    let row_bytes = (w_px as usize) * 4;
-    let src = std::slice::from_raw_parts(ptr, size as usize);
-    if stride == row_bytes && src.len() >= row_bytes * (h_px as usize) {
-        return Ok(src[..row_bytes * (h_px as usize)].to_vec());
-    }
-    let mut out = vec![0u8; row_bytes * (h_px as usize)];
-    for row in 0..(h_px as usize) {
-        let s_off = row * stride;
-        let d_off = row * row_bytes;
-        out[d_off..d_off + row_bytes].copy_from_slice(&src[s_off..s_off + row_bytes]);
-    }
-    Ok(out)
-}
-
-unsafe fn save_wic_bitmap_png(
-    wic: &IWICImagingFactory,
-    bmp: &IWICBitmap,
-    path: &std::path::Path,
-    w_px: u32,
-    h_px: u32,
-) -> Result<(), String> {
-    if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    let stream = wic.CreateStream().map_err(|e| format!("CreateStream: {e}"))?;
-    let path_w: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
-    const GENERIC_WRITE_ACCESS: u32 = 0x40000000;
-    stream
-        .InitializeFromFilename(PCWSTR(path_w.as_ptr()), GENERIC_WRITE_ACCESS)
-        .map_err(|e| format!("InitializeFromFilename: {e}"))?;
-    let encoder: IWICBitmapEncoder = wic
-        .CreateEncoder(&GUID_ContainerFormatPng, std::ptr::null())
-        .map_err(|e| format!("CreateEncoder: {e}"))?;
-    encoder
-        .Initialize(&stream, WICBitmapEncoderNoCache)
-        .map_err(|e| format!("Encoder init: {e}"))?;
-
-    let mut frame: Option<IWICBitmapFrameEncode> = None;
-    encoder
-        .CreateNewFrame(&mut frame, std::ptr::null_mut())
-        .map_err(|e| format!("CreateNewFrame: {e}"))?;
-    let frame = frame.ok_or_else(|| "Missing PNG frame".to_string())?;
-    frame.Initialize(None).map_err(|e| format!("Frame init: {e}"))?;
-    frame
-        .SetSize(w_px, h_px)
-        .map_err(|e| format!("Frame SetSize: {e}"))?;
-    let mut fmt = GUID_WICPixelFormat32bppPBGRA;
-    frame
-        .SetPixelFormat(&mut fmt)
-        .map_err(|e| format!("Frame SetPixelFormat: {e}"))?;
-    frame
-        .WriteSource(bmp, std::ptr::null())
-        .map_err(|e| format!("Frame WriteSource: {e}"))?;
-    frame.Commit().map_err(|e| format!("Frame commit: {e}"))?;
-    encoder.Commit().map_err(|e| format!("Encoder commit: {e}"))?;
-    Ok(())
-}
-
-unsafe fn mk_fmt(
-    dw: &IDWriteFactory,
-    face: &str,
-    size: f32,
-    weight: windows::Win32::Graphics::DirectWrite::DWRITE_FONT_WEIGHT,
-    align: windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_ALIGNMENT,
-    valign: windows::Win32::Graphics::DirectWrite::DWRITE_PARAGRAPH_ALIGNMENT,
-    wrap: bool,
-) -> Result<IDWriteTextFormat, String> {
-    let face_w: Vec<u16> = face.encode_utf16().chain(Some(0)).collect();
-    let loc_w: Vec<u16> = "en-US\0".encode_utf16().collect();
-    let fmt = dw
-        .CreateTextFormat(
-            PCWSTR(face_w.as_ptr()),
-            None,
-            weight,
-            DWRITE_FONT_STYLE_NORMAL,
-            DWRITE_FONT_STRETCH_NORMAL,
-            size,
-            PCWSTR(loc_w.as_ptr()),
-        )
-        .map_err(|e| format!("CreateTextFormat({face}): {e}"))?;
-    let _ = fmt.SetTextAlignment(align);
-    let _ = fmt.SetParagraphAlignment(valign);
-    let _ = fmt.SetWordWrapping(if wrap {
-        DWRITE_WORD_WRAPPING_WRAP
-    } else {
-        DWRITE_WORD_WRAPPING_NO_WRAP
-    });
-    Ok(fmt)
-}
-
-unsafe fn create_styles(dw: &IDWriteFactory) -> Result<TextStyles, String> {
-    let disp = "Segoe UI Variable Display";
-    let text = "Segoe UI Variable Text";
-    Ok(TextStyles {
-        ui_title: mk_fmt(
-            dw,
-            disp,
-            15.0,
-            DWRITE_FONT_WEIGHT_SEMI_BOLD,
-            DWRITE_TEXT_ALIGNMENT_LEADING,
-            DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-            false,
-        )?,
-        ui_splash_title: mk_fmt(
-            dw,
-            disp,
-            22.0,
-            DWRITE_FONT_WEIGHT_SEMI_BOLD,
-            DWRITE_TEXT_ALIGNMENT_CENTER,
-            DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-            false,
-        )?,
-        ui_splash_sub: mk_fmt(
-            dw,
-            text,
-            11.5,
-            DWRITE_FONT_WEIGHT_MEDIUM,
-            DWRITE_TEXT_ALIGNMENT_CENTER,
-            DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-            false,
-        )?,
-        ui_card_title: mk_fmt(
-            dw,
-            disp,
-            13.5,
-            DWRITE_FONT_WEIGHT_SEMI_BOLD,
-            DWRITE_TEXT_ALIGNMENT_LEADING,
-            DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-            false,
-        )?,
-        ui_section: mk_fmt(
-            dw,
-            disp,
-            12.5,
-            DWRITE_FONT_WEIGHT_SEMI_BOLD,
-            DWRITE_TEXT_ALIGNMENT_LEADING,
-            DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-            false,
-        )?,
-        ui_body: mk_fmt(
-            dw,
-            text,
-            12.5,
-            DWRITE_FONT_WEIGHT_NORMAL,
-            DWRITE_TEXT_ALIGNMENT_LEADING,
-            DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-            false,
-        )?,
-        ui_body_med: mk_fmt(
-            dw,
-            text,
-            12.5,
-            DWRITE_FONT_WEIGHT_MEDIUM,
-            DWRITE_TEXT_ALIGNMENT_LEADING,
-            DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-            false,
-        )?,
-        ui_label: mk_fmt(
-            dw,
-            text,
-            11.5,
-            DWRITE_FONT_WEIGHT_MEDIUM,
-            DWRITE_TEXT_ALIGNMENT_LEADING,
-            DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-            false,
-        )?,
-        ui_meta: mk_fmt(
-            dw,
-            text,
-            11.0,
-            DWRITE_FONT_WEIGHT_NORMAL,
-            DWRITE_TEXT_ALIGNMENT_LEADING,
-            DWRITE_PARAGRAPH_ALIGNMENT_NEAR,
-            true,
-        )?,
-        ui_small: mk_fmt(
-            dw,
-            text,
-            10.5,
-            DWRITE_FONT_WEIGHT_NORMAL,
-            DWRITE_TEXT_ALIGNMENT_LEADING,
-            DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-            false,
-        )?,
-        ui_small_right: mk_fmt(
-            dw,
-            text,
-            10.5,
-            DWRITE_FONT_WEIGHT_NORMAL,
-            DWRITE_TEXT_ALIGNMENT_TRAILING,
-            DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-            false,
-        )?,
-        ui_small_center: mk_fmt(
-            dw,
-            text,
-            11.0,
-            DWRITE_FONT_WEIGHT_MEDIUM,
-            DWRITE_TEXT_ALIGNMENT_CENTER,
-            DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-            false,
-        )?,
-        ui_btn_center: mk_fmt(
-            dw,
-            text,
-            12.0,
-            DWRITE_FONT_WEIGHT_SEMI_BOLD,
-            DWRITE_TEXT_ALIGNMENT_CENTER,
-            DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-            false,
-        )?,
-        ui_micro: mk_fmt(
-            dw,
-            text,
-            9.0,
-            DWRITE_FONT_WEIGHT_SEMI_BOLD,
-            DWRITE_TEXT_ALIGNMENT_LEADING,
-            DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-            false,
-        )?,
-        ui_notch_num: mk_fmt(
-            dw,
-            text,
-            12.0,
-            DWRITE_FONT_WEIGHT_MEDIUM,
-            DWRITE_TEXT_ALIGNMENT_LEADING,
-            DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-            false,
-        )?,
-        ui_pct_num: mk_fmt(
-            dw,
-            disp,
-            16.0,
-            DWRITE_FONT_WEIGHT_SEMI_BOLD,
-            DWRITE_TEXT_ALIGNMENT_TRAILING,
-            DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-            false,
-        )?,
-    })
-}
-
-fn d2d_rect(r: RectF) -> D2D_RECT_F {
-    D2D_RECT_F {
-        left: r.x,
-        top: r.y,
-        right: r.right(),
-        bottom: r.bottom(),
-    }
-}
-
-fn d2d_rrect(r: RectF, rad: f32) -> D2D1_ROUNDED_RECT {
-    D2D1_ROUNDED_RECT {
-        rect: d2d_rect(r),
-        radiusX: rad,
-        radiusY: rad,
-    }
-}
-
-unsafe fn make_vgrad_brush(
-    rt: &ID2D1RenderTarget,
-    y0: f32,
-    y1: f32,
-    stops: &[(f32, ColorRgba)],
-) -> Result<ID2D1LinearGradientBrush, String> {
-    let d_stops: Vec<D2D1_GRADIENT_STOP> = stops
-        .iter()
-        .map(|(pos, col)| D2D1_GRADIENT_STOP {
-            position: *pos,
-            color: col.d2d(),
-        })
-        .collect();
-    let coll = rt
-        .CreateGradientStopCollection(&d_stops, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP)
-        .map_err(|e| format!("CreateGradientStopCollection: {e}"))?;
-    let props = D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES {
-        startPoint: Vector2 { X: 0.0, Y: y0 },
-        endPoint: Vector2 { X: 0.0, Y: y1 },
-    };
-    rt.CreateLinearGradientBrush(&props, None, &coll)
-        .map_err(|e| format!("CreateLinearGradientBrush: {e}"))
-}
-
-unsafe fn make_radial_glow(
-    rt: &ID2D1RenderTarget,
-    cx: f32,
-    cy: f32,
-    rx: f32,
-    ry: f32,
-    inner: ColorRgba,
-    outer: ColorRgba,
-) -> Result<ID2D1RadialGradientBrush, String> {
-    let stops = [
-        D2D1_GRADIENT_STOP {
-            position: 0.0,
-            color: inner.d2d(),
-        },
-        D2D1_GRADIENT_STOP {
-            position: 1.0,
-            color: outer.d2d(),
-        },
-    ];
-    let coll = rt
-        .CreateGradientStopCollection(&stops, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP)
-        .map_err(|e| format!("radial stops: {e}"))?;
-    let props = D2D1_RADIAL_GRADIENT_BRUSH_PROPERTIES {
-        center: Vector2 { X: cx, Y: cy },
-        gradientOriginOffset: Vector2 { X: 0.0, Y: 0.0 },
-        radiusX: rx,
-        radiusY: ry,
-    };
-    rt.CreateRadialGradientBrush(&props, None, &coll)
-        .map_err(|e| format!("CreateRadialGradientBrush: {e}"))
-}
-
-unsafe fn draw_proof_backdrop(
-    rt: &ID2D1RenderTarget,
-    pal: &ThemePalette,
-    placement: NotchPlacement,
-    layout: &ComputedLayout,
-) -> Result<(), String> {
-    let full = D2D_RECT_F {
-        left: 0.0,
-        top: 0.0,
-        right: layout.host_w,
-        bottom: layout.host_h,
-    };
-    let glows = if pal.is_dark {
-        [
-            (
-                layout.host_w * 0.16,
-                layout.host_h * 0.28,
-                210.0,
-                160.0,
-                ColorRgba::from_hex(0x0E7A6D, 0.55),
-                ColorRgba::from_hex(0x0E7A6D, 0.0),
-            ),
-            (
-                layout.host_w * 0.65,
-                layout.host_h * 0.48,
-                240.0,
-                180.0,
-                ColorRgba::from_hex(0x1450A3, 0.58),
-                ColorRgba::from_hex(0x1450A3, 0.0),
-            ),
-            (
-                layout.host_w * 0.28,
-                layout.host_h * 0.84,
-                220.0,
-                150.0,
-                ColorRgba::from_hex(0xB85D19, 0.42),
-                ColorRgba::from_hex(0xB85D19, 0.0),
-            ),
-        ]
-    } else {
-        [
-            (
-                layout.host_w * 0.18,
-                layout.host_h * 0.28,
-                210.0,
-                160.0,
-                ColorRgba::from_hex(0x52E2CC, 0.55),
-                ColorRgba::from_hex(0x52E2CC, 0.0),
-            ),
-            (
-                layout.host_w * 0.66,
-                layout.host_h * 0.48,
-                230.0,
-                180.0,
-                ColorRgba::from_hex(0x63A8FF, 0.55),
-                ColorRgba::from_hex(0x63A8FF, 0.0),
-            ),
-            (
-                layout.host_w * 0.25,
-                layout.host_h * 0.82,
-                210.0,
-                145.0,
-                ColorRgba::from_hex(0xFFB470, 0.48),
-                ColorRgba::from_hex(0xFFB470, 0.0),
-            ),
-        ]
-    };
-
-    for (cx, cy, rx, ry, inner, outer) in glows {
-        let rg = make_radial_glow(rt, cx, cy, rx, ry, inner, outer)?;
-        rt.FillRectangle(&full, &rg);
-    }
-
-    if placement == NotchPlacement::NotchTopCenter {
-        let bar_col = if pal.is_dark {
-            ColorRgba::from_hex(0x0B0F17, 0.72)
-        } else {
-            ColorRgba::from_hex(0xF6F8FC, 0.72)
-        };
-        if let Ok(bar_br) = rt.CreateSolidColorBrush(&bar_col.d2d(), None) {
-            rt.FillRectangle(
-                &D2D_RECT_F {
-                    left: 0.0,
-                    top: 0.0,
-                    right: layout.host_w,
-                    bottom: 28.0,
-                },
-                &bar_br,
-            );
-        }
-    }
-    Ok(())
-}
-
-unsafe fn draw_text(
-    rt: &ID2D1RenderTarget,
-    text: &str,
-    fmt: &IDWriteTextFormat,
-    rect: RectF,
-    brush: &ID2D1SolidColorBrush,
-) {
-    let utf16: Vec<u16> = text.encode_utf16().collect();
-    let base_brush: ID2D1Brush = brush.clone().into();
-    let dr = d2d_rect(rect);
-    rt.DrawText(
-        &utf16,
-        fmt,
-        &dr,
-        &base_brush,
-        D2D1_DRAW_TEXT_OPTIONS_CLIP,
-        DWRITE_MEASURING_MODE_NATURAL,
-    );
-}
-
-unsafe fn draw_text_tnum(
-    dw: &IDWriteFactory,
-    rt: &ID2D1RenderTarget,
-    text: &str,
-    fmt: &IDWriteTextFormat,
-    typo: &IDWriteTypography,
-    rect: RectF,
-    brush: &ID2D1SolidColorBrush,
-) {
-    let utf16: Vec<u16> = text.encode_utf16().collect();
-    let Ok(tl) = dw.CreateTextLayout(&utf16, fmt, rect.w.max(1.0), rect.h.max(1.0)) else {
-        draw_text(rt, text, fmt, rect, brush);
-        return;
-    };
-    let _ = tl.SetTypography(
-        typo,
-        DWRITE_TEXT_RANGE {
-            startPosition: 0,
-            length: utf16.len() as u32,
-        },
-    );
-    let base_brush: ID2D1Brush = brush.clone().into();
-    rt.DrawTextLayout(
-        Vector2 {
-            X: rect.x,
-            Y: rect.y,
-        },
-        &tl,
-        &base_brush,
-        D2D1_DRAW_TEXT_OPTIONS_CLIP,
-    );
-}
-
-#[allow(clippy::too_many_arguments)]
-unsafe fn draw_quota_percent_pair(
-    dw: &IDWriteFactory,
-    rt: &ID2D1RenderTarget,
-    pct_str: &str,
-    suffix_str: &str,
-    st: &TextStyles,
-    typo: &IDWriteTypography,
-    rect: RectF,
-    val_brush: &ID2D1SolidColorBrush,
-    suf_brush: &ID2D1SolidColorBrush,
-) {
-    let pct_w_len = pct_str.encode_utf16().count() as u32;
-    let combined = format!("{pct_str} {suffix_str}");
-    let full_w: Vec<u16> = combined.encode_utf16().collect();
-    let total_len = full_w.len() as u32;
-    let suf_len = total_len.saturating_sub(pct_w_len);
-
-    let Ok(tl) = dw.CreateTextLayout(&full_w, &st.ui_pct_num, rect.w.max(1.0), rect.h.max(1.0))
-    else {
-        draw_text(rt, &combined, &st.ui_pct_num, rect, val_brush);
-        return;
-    };
-
-    let pct_range = DWRITE_TEXT_RANGE {
-        startPosition: 0,
-        length: pct_w_len,
-    };
-    let _ = tl.SetTypography(typo, pct_range);
-    if let Ok(unk) = val_brush.cast::<IUnknown>() {
-        let _ = tl.SetDrawingEffect(&unk, pct_range);
-    }
-
-    if suf_len > 0 {
-        let suf_range = DWRITE_TEXT_RANGE {
-            startPosition: pct_w_len,
-            length: suf_len,
-        };
-        let _ = tl.SetFontSize(10.5, suf_range);
-        let _ = tl.SetFontWeight(DWRITE_FONT_WEIGHT_MEDIUM, suf_range);
-        if let Ok(unk) = suf_brush.cast::<IUnknown>() {
-            let _ = tl.SetDrawingEffect(&unk, suf_range);
-        }
-    }
-
-    let base_brush: ID2D1Brush = val_brush.clone().into();
-    rt.DrawTextLayout(
-        Vector2 {
-            X: rect.x,
-            Y: rect.y,
-        },
-        &tl,
-        &base_brush,
-        D2D1_DRAW_TEXT_OPTIONS_CLIP,
-    );
-}
-
-#[allow(clippy::too_many_arguments)]
-unsafe fn draw_glass_surface(
-    rt: &ID2D1RenderTarget,
-    rect: RectF,
-    radius: f32,
-    top_col: ColorRgba,
-    bot_col: ColorRgba,
-    rim_top: ColorRgba,
-    rim_mid: ColorRgba,
-    rim_bot: ColorRgba,
-    alpha: f32,
-) -> Result<(), String> {
-    let rr = d2d_rrect(rect, radius);
-    let fill_grad = make_vgrad_brush(
-        rt,
-        rect.y,
-        rect.bottom(),
-        &[
-            (0.0, top_col.mul_alpha(alpha)),
-            (1.0, bot_col.mul_alpha(alpha)),
-        ],
-    )?;
-    rt.FillRoundedRectangle(&rr, &fill_grad);
-
-    let rim_grad = make_vgrad_brush(
-        rt,
-        rect.y,
-        rect.bottom(),
-        &[
-            (0.0, rim_top.mul_alpha(alpha)),
-            (0.45, rim_mid.mul_alpha(alpha)),
-            (1.0, rim_bot.mul_alpha(alpha)),
-        ],
-    )?;
-    rt.DrawRoundedRectangle(&rr, &rim_grad, 1.0, None);
-    Ok(())
-}
-
-unsafe fn draw_glass_card(
-    rt: &ID2D1RenderTarget,
-    rect: RectF,
-    radius: f32,
-    pal: &ThemePalette,
-    alpha: f32,
-) -> Result<(), String> {
-    draw_glass_surface(
-        rt,
-        rect,
-        radius,
-        pal.card_top,
-        pal.card_bottom,
-        pal.card_rim_top,
-        pal.card_rim_mid,
-        pal.card_rim_bottom,
-        alpha,
-    )
-}
-
-unsafe fn draw_macos_switch(
-    rt: &ID2D1RenderTarget,
-    rect: RectF,
-    on: bool,
-    disabled: bool,
-    pal: &ThemePalette,
-    alpha: f32,
-) -> Result<(), String> {
-    let eff_a = if disabled { alpha * 0.45 } else { alpha };
-    let rad = rect.h * 0.5;
-    let rr = d2d_rrect(rect, rad);
-    let track_col = if on {
-        pal.accent.mul_alpha(eff_a)
-    } else {
-        pal.switch_off.mul_alpha(eff_a)
-    };
-    let track_br = rt
-        .CreateSolidColorBrush(&track_col.d2d(), None)
-        .map_err(|e| format!("sw track br: {e}"))?;
-    rt.FillRoundedRectangle(&rr, &track_br);
-
-    if !on {
-        let rim_br = rt
-            .CreateSolidColorBrush(&pal.hairline.mul_alpha(eff_a).d2d(), None)
-            .map_err(|e| format!("sw rim br: {e}"))?;
-        rt.DrawRoundedRectangle(&rr, &rim_br, 0.75, None);
-    }
-
-    let knob_r = (rect.h - 4.0) * 0.5;
-    let knob_cx = if on {
-        rect.right() - 2.0 - knob_r
-    } else {
-        rect.x + 2.0 + knob_r
-    };
-    let knob_cy = rect.y + rect.h * 0.5;
-
-    let sh_br = rt
-        .CreateSolidColorBrush(&ColorRgba::from_hex(0x000000, 0.22 * eff_a).d2d(), None)
-        .map_err(|e| format!("sw shadow: {e}"))?;
-    rt.FillEllipse(
-        &D2D1_ELLIPSE {
-            point: Vector2 {
-                X: knob_cx,
-                Y: knob_cy + 0.8,
-            },
-            radiusX: knob_r,
-            radiusY: knob_r,
-        },
-        &sh_br,
-    );
-
-    let knob_br = rt
-        .CreateSolidColorBrush(&pal.switch_knob.mul_alpha(eff_a).d2d(), None)
-        .map_err(|e| format!("sw knob br: {e}"))?;
-    rt.FillEllipse(
-        &D2D1_ELLIPSE {
-            point: Vector2 {
-                X: knob_cx,
-                Y: knob_cy,
-            },
-            radiusX: knob_r,
-            radiusY: knob_r,
-        },
-        &knob_br,
-    );
-    Ok(())
-}
-
-#[allow(clippy::too_many_arguments)]
-unsafe fn draw_macos_checkbox(
-    d2d: &ID2D1Factory,
-    rt: &ID2D1RenderTarget,
-    stroke: &ID2D1StrokeStyle,
-    rect: RectF,
-    checked: bool,
-    disabled: bool,
-    pal: &ThemePalette,
-    alpha: f32,
-) -> Result<(), String> {
-    let eff_a = if disabled { alpha * 0.45 } else { alpha };
-    let rr = d2d_rrect(rect, 4.0);
-    if checked {
-        let acc_br = rt
-            .CreateSolidColorBrush(&pal.accent.mul_alpha(eff_a).d2d(), None)
-            .map_err(|e| format!("chk fill: {e}"))?;
-        rt.FillRoundedRectangle(&rr, &acc_br);
-        let white_br = rt
-            .CreateSolidColorBrush(&ColorRgba::from_hex(0xFFFFFF, eff_a).d2d(), None)
-            .map_err(|e| format!("chk tick: {e}"))?;
-        let base_w: ID2D1Brush = white_br.into();
-        draw_icon(
-            d2d,
-            rt,
-            &base_w,
-            stroke,
-            IconKind::Check,
-            rect.x + rect.w * 0.5,
-            rect.y + rect.h * 0.5,
-            10.5,
-        );
-    } else {
-        let bg_br = rt
-            .CreateSolidColorBrush(&pal.control_bg.mul_alpha(eff_a).d2d(), None)
-            .map_err(|e| format!("chk bg: {e}"))?;
-        let rim_br = rt
-            .CreateSolidColorBrush(&pal.card_rim_top.mul_alpha(eff_a * 0.8).d2d(), None)
-            .map_err(|e| format!("chk rim: {e}"))?;
-        rt.FillRoundedRectangle(&rr, &bg_br);
-        rt.DrawRoundedRectangle(&rr, &rim_br, 1.0, None);
-    }
-    Ok(())
-}
-
-#[allow(clippy::too_many_arguments)]
-unsafe fn draw_segmented_control(
-    rt: &ID2D1RenderTarget,
-    st: &TextStyles,
-    rect: RectF,
-    labels: &[&str],
-    active_frac: f32,
-    active_idx: usize,
-    use_accent_thumb: bool,
-    pal: &ThemePalette,
-    alpha: f32,
-) -> Result<(), String> {
-    let n = labels.len().max(1) as f32;
-    let outer_r = rect.h * 0.5;
-    let track_br = rt
-        .CreateSolidColorBrush(&pal.control_bg.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("seg bg: {e}"))?;
-    let rim_br = rt
-        .CreateSolidColorBrush(&pal.hairline.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("seg rim: {e}"))?;
-    rt.FillRoundedRectangle(&d2d_rrect(rect, outer_r), &track_br);
-    rt.DrawRoundedRectangle(&d2d_rrect(rect, outer_r), &rim_br, 0.75, None);
-
-    let seg_w = rect.w / n;
-    let thumb_w = seg_w - 4.0;
-    let thumb_x = rect.x + 2.0 + active_frac.clamp(0.0, n - 1.0) * seg_w;
-    let thumb_rect = RectF::new(thumb_x, rect.y + 2.0, thumb_w, rect.h - 4.0);
-    let thumb_col = if use_accent_thumb {
-        pal.accent.mul_alpha(alpha)
-    } else {
-        pal.seg_thumb.mul_alpha(alpha)
-    };
-    let thumb_br = rt
-        .CreateSolidColorBrush(&thumb_col.d2d(), None)
-        .map_err(|e| format!("seg thumb: {e}"))?;
-    rt.FillRoundedRectangle(&d2d_rrect(thumb_rect, thumb_rect.h * 0.5), &thumb_br);
-    if !use_accent_thumb {
-        let th_rim = rt
-            .CreateSolidColorBrush(&pal.card_rim_top.mul_alpha(alpha * 0.65).d2d(), None)
-            .map_err(|e| format!("seg th rim: {e}"))?;
-        rt.DrawRoundedRectangle(&d2d_rrect(thumb_rect, thumb_rect.h * 0.5), &th_rim, 0.75, None);
-    }
-
-    let prim_br = rt
-        .CreateSolidColorBrush(&pal.text_primary.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("prim: {e}"))?;
-    let sec_br = rt
-        .CreateSolidColorBrush(&pal.text_secondary.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("sec: {e}"))?;
-    let white_br = rt
-        .CreateSolidColorBrush(&ColorRgba::from_hex(0xFFFFFF, alpha).d2d(), None)
-        .map_err(|e| format!("white: {e}"))?;
-
-    for (i, lbl) in labels.iter().enumerate() {
-        let item_r = RectF::new(rect.x + (i as f32) * seg_w, rect.y, seg_w, rect.h);
-        let text_br = if i == active_idx {
-            if use_accent_thumb {
-                &white_br
-            } else {
-                &prim_br
-            }
-        } else {
-            &sec_br
-        };
-        draw_text(rt, lbl, &st.ui_small_center, item_r, text_br);
-    }
-    Ok(())
-}
-
-unsafe fn build_notch_geometry(
-    d2d: &ID2D1Factory,
-    rect: RectF,
-    ear_r: f32,
-    bot_r: f32,
-) -> Result<ID2D1PathGeometry, String> {
-    let geo = d2d
-        .CreatePathGeometry()
-        .map_err(|e| format!("CreatePathGeometry: {e}"))?;
-    let sink = geo.Open().map_err(|e| format!("geo.Open: {e}"))?;
-
-    let x0 = rect.x;
-    let x1 = rect.right();
-    let y0 = rect.y;
-    let y1 = rect.bottom();
-    let er = ear_r.min(x0.max(0.0)).max(0.0);
-    let br = bot_r.min(rect.w * 0.45).min(rect.h * 0.48);
-
-    let v = |x: f32, y: f32| Vector2 { X: x, Y: y };
-
-    sink.BeginFigure(v(x0 - er, y0), D2D1_FIGURE_BEGIN_FILLED);
-    if er > 0.5 {
-        sink.AddBezier(&D2D1_BEZIER_SEGMENT {
-            point1: v(x0 - er * 0.35, y0),
-            point2: v(x0, y0 + er * 0.28),
-            point3: v(x0, y0 + er),
-        });
-    }
-    sink.AddLine(v(x0, y1 - br));
-    sink.AddBezier(&D2D1_BEZIER_SEGMENT {
-        point1: v(x0, y1 - br * 0.45),
-        point2: v(x0 + br * 0.45, y1),
-        point3: v(x0 + br, y1),
-    });
-    sink.AddLine(v(x1 - br, y1));
-    sink.AddBezier(&D2D1_BEZIER_SEGMENT {
-        point1: v(x1 - br * 0.45, y1),
-        point2: v(x1, y1 - br * 0.45),
-        point3: v(x1, y1 - br),
-    });
-    sink.AddLine(v(x1, y0 + er));
-    if er > 0.5 {
-        sink.AddBezier(&D2D1_BEZIER_SEGMENT {
-            point1: v(x1, y0 + er * 0.28),
-            point2: v(x1 + er * 0.35, y0),
-            point3: v(x1 + er, y0),
-        });
-    }
-    sink.EndFigure(D2D1_FIGURE_END_CLOSED);
-    sink.Close().map_err(|e| format!("geo.Close: {e}"))?;
-    Ok(geo)
-}
-
-unsafe fn draw_splash_card(
-    rt: &ID2D1RenderTarget,
-    st: &TextStyles,
-    atlas: &LogoAtlas,
-    logo_cache: &mut LogoBitmapCache,
+fn draw_splash_card(
+    canvas: &mut Canvas<'_>,
+    text: &mut TextEngine,
     pal: &ThemePalette,
     input: &SplashRenderInput<'_>,
-    rect: RectF,
-) -> Result<(), String> {
+    base_rect: RectF,
+    prefer_dwrite: bool,
+) {
     let alpha = input.alpha.clamp(0.0, 1.0);
-    let sc = input.scale.clamp(0.85, 1.08);
-    let cx = rect.x + rect.w * 0.5;
-    let cy = rect.y + rect.h * 0.5;
-    if (sc - 1.0).abs() > 0.001 {
-        let mat = Matrix3x2 {
-            M11: sc,
-            M12: 0.0,
-            M21: 0.0,
-            M22: sc,
-            M31: cx * (1.0 - sc),
-            M32: cy * (1.0 - sc),
-        };
-        rt.SetTransform(&mat);
-    }
+    let sc = input.scale.clamp(0.88, 1.06);
+    let w = base_rect.w * sc;
+    let h = base_rect.h * sc;
+    let cx = base_rect.x + base_rect.w * 0.5;
+    let cy = base_rect.y + base_rect.h * 0.5;
+    let rect = RectF::new(cx - w * 0.5, cy - h * 0.5, w, h);
 
-    for (pad_x, dy_s, sa) in [(4.0f32, 8.0f32, 0.10f32), (1.5f32, 3.0f32, 0.16f32)] {
-        let s_br = rt
-            .CreateSolidColorBrush(&ColorRgba::from_hex(0x000000, sa * alpha).d2d(), None)
-            .map_err(|e| format!("splash shadow br: {e}"))?;
+    // Soft multi-step elevation shadows (calibrated per dark/light surface).
+    let shadow_layers: [(f32, f32, f32); 3] = if pal.is_dark {
+        [(8.0, 12.0, 0.08), (4.0, 7.0, 0.14), (1.5, 3.0, 0.22)]
+    } else {
+        [(9.0, 12.0, 0.03), (4.5, 6.0, 0.055), (1.5, 2.5, 0.08)]
+    };
+    for (pad_x, dy_s, sa) in shadow_layers {
         let sr = RectF::new(
             rect.x - pad_x,
-            rect.y + dy_s,
+            rect.y + dy_s * 0.65,
             rect.w + pad_x * 2.0,
-            rect.h + 2.0,
+            rect.h + dy_s * 0.35,
         );
-        rt.FillRoundedRectangle(&d2d_rrect(sr, 26.0), &s_br);
+        canvas.fill_rounded_rect(sr, 24.0 + pad_x * 0.4, ColorRgba::from_hex(0x000000, sa * alpha));
     }
 
-    draw_glass_surface(
-        rt,
+    canvas.draw_glass_surface(
         rect,
-        24.0,
+        22.0,
         pal.shell_top,
         pal.shell_bottom,
         pal.shell_rim_top,
         pal.shell_rim_mid,
         pal.shell_rim_bottom,
         alpha,
-    )?;
-
-    logo_cache.draw_brim_app_icon(rt, atlas, cx, rect.y + 56.0, 62.0, alpha)?;
-
-    let prim_br = rt
-        .CreateSolidColorBrush(&pal.text_primary.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("prim: {e}"))?;
-    let sec_br = rt
-        .CreateSolidColorBrush(&pal.text_secondary.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("sec: {e}"))?;
-    draw_text(
-        rt,
-        "Brim",
-        &st.ui_splash_title,
-        RectF::new(rect.x + 16.0, rect.y + 96.0, rect.w - 32.0, 28.0),
-        &prim_br,
     );
-    draw_text(
-        rt,
+
+    draw_skive_app_tile(canvas, cx, rect.y + 52.0 * sc, 56.0 * sc, pal, alpha);
+
+    text.draw_text(
+        canvas,
+        "Skive",
+        TextStyle::SplashTitle,
+        RectF::new(rect.x + 16.0, rect.y + 88.0 * sc, rect.w - 32.0, 26.0),
+        pal.text_primary.mul_alpha(alpha),
+        prefer_dwrite,
+    );
+    text.draw_text(
+        canvas,
         input.status,
-        &st.ui_splash_sub,
-        RectF::new(rect.x + 16.0, rect.y + 124.0, rect.w - 32.0, 18.0),
-        &sec_br,
+        TextStyle::SplashSub,
+        RectF::new(rect.x + 16.0, rect.y + 114.0 * sc, rect.w - 32.0, 18.0),
+        pal.text_secondary.mul_alpha(alpha),
+        prefer_dwrite,
     );
 
-    let bar_w = 148.0;
-    let bar_h = 4.0;
+    let bar_w = 136.0 * sc;
+    let bar_h = 3.5;
     let bar_x = cx - bar_w * 0.5;
-    let bar_y = rect.y + 158.0;
-    let track_br = rt
-        .CreateSolidColorBrush(&pal.track_bg.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("trk: {e}"))?;
-    let fill_br = rt
-        .CreateSolidColorBrush(&pal.healthy.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("fill: {e}"))?;
-    rt.FillRoundedRectangle(
-        &d2d_rrect(RectF::new(bar_x, bar_y, bar_w, bar_h), bar_h * 0.5),
-        &track_br,
+    let bar_y = rect.y + 146.0 * sc;
+    canvas.draw_progress_bar(
+        RectF::new(bar_x, bar_y, bar_w, bar_h),
+        input.progress.clamp(0.08, 1.0),
+        pal.accent,
+        None,
+        pal,
+        alpha,
     );
-    let fw = (bar_w * input.progress.clamp(0.08, 1.0)).max(bar_h);
-    rt.FillRoundedRectangle(
-        &d2d_rrect(RectF::new(bar_x, bar_y, fw, bar_h), bar_h * 0.5),
-        &fill_br,
-    );
-
-    rt.SetTransform(&Matrix3x2::identity());
-    Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
-unsafe fn draw_frame(
-    d2d: &ID2D1Factory,
-    dw: &IDWriteFactory,
-    rt: &ID2D1RenderTarget,
-    stroke: &ID2D1StrokeStyle,
-    typo: &IDWriteTypography,
-    st: &TextStyles,
-    atlas: &LogoAtlas,
-    logo_cache: &mut LogoBitmapCache,
+fn draw_frame(
+    canvas: &mut Canvas<'_>,
+    text: &mut TextEngine,
     pal: &ThemePalette,
     input: &RenderInput<'_>,
     layout: &ComputedLayout,
-) -> Result<(), String> {
+    prefer_dwrite: bool,
+) {
     let phase = input.expand_phase.clamp(0.0, 1.0);
     let shell_top = ColorRgba::lerp(pal.collapsed_shell, pal.shell_top, phase);
     let shell_bot = ColorRgba::lerp(pal.collapsed_shell, pal.shell_bottom, phase);
-    let shell_grad = make_vgrad_brush(
-        rt,
-        layout.current_rect.y,
-        layout.current_rect.bottom(),
-        &[(0.0, shell_top), (1.0, shell_bot)],
-    )?;
-    let rim_grad = make_vgrad_brush(
-        rt,
-        layout.current_rect.y,
-        layout.current_rect.bottom(),
-        &[
-            (0.0, pal.shell_rim_top.mul_alpha(0.3 + 0.7 * phase)),
-            (0.42, pal.shell_rim_mid.mul_alpha(0.3 + 0.7 * phase)),
-            (1.0, pal.shell_rim_bottom.mul_alpha(0.3 + 0.7 * phase)),
-        ],
-    )?;
+    let rim_a = 0.35 + 0.65 * phase;
+    let rim_top = pal.shell_rim_top.mul_alpha(rim_a);
+    let rim_mid = pal.shell_rim_mid.mul_alpha(rim_a);
+    let rim_bot = pal.shell_rim_bottom.mul_alpha(rim_a);
 
     if phase > 0.05 {
-        for (pad_x, dy_s, sa) in [(2.0f32, 5.0f32, 0.08f32), (1.0f32, 2.0f32, 0.14f32)] {
-            let s_br = rt
-                .CreateSolidColorBrush(&ColorRgba::from_hex(0x000000, sa * phase).d2d(), None)
-                .map_err(|e| format!("shadow br: {e}"))?;
+        let layers: [(f32, f32, f32); 2] = if pal.is_dark {
+            [(2.5, 5.5, 0.10), (1.0, 2.0, 0.18)]
+        } else {
+            [(3.0, 5.5, 0.045), (1.0, 2.0, 0.08)]
+        };
+        for (pad_x, dy_s, sa) in layers {
             let sr = RectF::new(
                 layout.current_rect.x - pad_x,
                 layout.current_rect.y + dy_s,
                 layout.current_rect.w + pad_x * 2.0,
                 layout.current_rect.h,
             );
+            let scol = ColorRgba::from_hex(0x000000, sa * phase);
             if layout.is_notch_attached {
                 let ear_r = 7.0 + (EAR_R - 7.0) * phase;
                 let bot_r = 14.0 + 8.0 * phase;
-                let sgeo = build_notch_geometry(d2d, sr, ear_r, bot_r)?;
-                rt.FillGeometry(&sgeo, &s_br, None);
+                canvas.fill_notch_vgrad(sr, ear_r, bot_r, scol, scol);
             } else {
                 let rad = 14.0 + 8.0 * phase;
-                rt.FillRoundedRectangle(&d2d_rrect(sr, rad), &s_br);
+                canvas.fill_rounded_rect(sr, rad, scol);
             }
         }
     }
@@ -1465,103 +328,57 @@ unsafe fn draw_frame(
     if layout.is_notch_attached {
         let ear_r = 7.0 + (EAR_R - 7.0) * phase;
         let bot_r = 14.0 + 8.0 * phase;
-        let geo = build_notch_geometry(d2d, layout.current_rect, ear_r, bot_r)?;
-        rt.FillGeometry(&geo, &shell_grad, None);
+        canvas.fill_notch_vgrad(layout.current_rect, ear_r, bot_r, shell_top, shell_bot);
         if phase > 0.05 || !pal.is_dark {
-            rt.DrawGeometry(&geo, &rim_grad, 1.0, None);
-        } else if let Ok(edge_br) =
-            rt.CreateSolidColorBrush(&pal.text_primary.mul_alpha(0.18).d2d(), None)
-        {
-            rt.DrawGeometry(&geo, &edge_br, 1.0, None);
+            canvas.stroke_notch_vgrad(layout.current_rect, ear_r, bot_r, 1.0, rim_top, rim_mid, rim_bot);
+        } else {
+            let edge = pal.text_primary.mul_alpha(0.18);
+            canvas.stroke_notch_vgrad(layout.current_rect, ear_r, bot_r, 1.0, edge, edge, edge);
         }
     } else {
         let rad = 14.0 + 8.0 * phase;
-        let rr = d2d_rrect(layout.current_rect, rad);
-        rt.FillRoundedRectangle(&rr, &shell_grad);
-        rt.DrawRoundedRectangle(&rr, &rim_grad, 1.0, None);
+        canvas.fill_rounded_rect_vgrad(layout.current_rect, rad, shell_top, shell_bot);
+        canvas.stroke_rounded_rect_vgrad(layout.current_rect, rad, 1.0, rim_top, rim_mid, rim_bot);
     }
 
     if phase < 0.35 {
         let a = 1.0 - (phase / 0.35);
         draw_collapsed_notch(
-            d2d,
-            dw,
-            rt,
-            stroke,
-            typo,
-            st,
-            atlas,
-            logo_cache,
+            canvas,
+            text,
             pal,
             input,
             layout.collapsed_rect,
             a,
-        )?;
+            prefer_dwrite && phase > 0.01,
+        );
     }
 
     if phase > 0.20 {
         let a = ((phase - 0.20) / 0.80).clamp(0.0, 1.0);
-        let clip_r = d2d_rect(layout.current_rect);
-        let _ = rt.PushAxisAlignedClip(&clip_r, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-        draw_expanded_shell(
-            d2d,
-            dw,
-            rt,
-            stroke,
-            typo,
-            st,
-            atlas,
-            logo_cache,
-            pal,
-            input,
-            layout,
-            a,
-        )?;
-        let _ = rt.PopAxisAlignedClip();
+        canvas.push_clip(layout.current_rect);
+        draw_expanded_shell(canvas, text, pal, input, layout, a, prefer_dwrite);
+        canvas.pop_clip();
     }
-
-    Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
-unsafe fn draw_collapsed_notch(
-    d2d: &ID2D1Factory,
-    dw: &IDWriteFactory,
-    rt: &ID2D1RenderTarget,
-    stroke: &ID2D1StrokeStyle,
-    typo: &IDWriteTypography,
-    st: &TextStyles,
-    atlas: &LogoAtlas,
-    logo_cache: &mut LogoBitmapCache,
+fn draw_collapsed_notch(
+    canvas: &mut Canvas<'_>,
+    text: &mut TextEngine,
     pal: &ThemePalette,
     input: &RenderInput<'_>,
     rect: RectF,
     alpha: f32,
-) -> Result<(), String> {
-    let prim_br = rt
-        .CreateSolidColorBrush(&pal.text_primary.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let mut_br = rt
-        .CreateSolidColorBrush(&pal.text_muted.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let cau_br = rt
-        .CreateSolidColorBrush(&pal.caution.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-
+    prefer_dwrite: bool,
+) {
+    let prim = pal.text_primary.mul_alpha(alpha);
+    let muted = pal.text_muted.mul_alpha(alpha);
+    let caution = pal.caution.mul_alpha(alpha);
     let cy = rect.y + rect.h * 0.5;
     let entries = collapsed_notch_entries(input.cfg, input.snapshots);
 
     if entries.is_empty() {
-        logo_cache.draw_brim_mark(
-            rt,
-            atlas,
-            pal.is_dark,
-            pal.healthy,
-            rect.x + 14.0 + 7.0,
-            cy,
-            14.0,
-            alpha,
-        )?;
+        draw_skive_mark(canvas, rect.x + 21.0, cy, 13.5, pal.accent.mul_alpha(alpha));
         let mut has_auth = false;
         let mut has_rate = false;
         let mut has_offline = false;
@@ -1588,24 +405,25 @@ unsafe fn draw_collapsed_notch(
             }
         }
         let msg = if has_auth {
-            "Brim · Reconnect"
+            "Skive · Reconnect"
         } else if has_rate {
-            "Brim · Cooldown"
+            "Skive · Cooldown"
         } else if has_offline {
-            "Brim · Offline"
+            "Skive · Offline"
         } else if has_ag_unconfigured {
-            "Brim · Sign in"
+            "Skive · Sign in"
         } else {
-            "Brim · Ready"
+            "Skive · Ready"
         };
-        draw_text(
-            rt,
+        text.draw_text(
+            canvas,
             msg,
-            &st.ui_label,
+            TextStyle::Label,
             RectF::new(rect.x + 34.0, rect.y, rect.right() - (rect.x + 34.0) - 10.0, rect.h),
-            &prim_br,
+            prim,
+            prefer_dwrite,
         );
-        return Ok(());
+        return;
     }
 
     let is_multi_provider = entries.iter().filter(|e| e.show_provider_logo).count() > 1;
@@ -1613,127 +431,115 @@ unsafe fn draw_collapsed_notch(
     let count = entries.len();
 
     if !is_multi_provider {
-        logo_cache.draw_provider_logo(
-            rt,
-            atlas,
-            entries[0].provider,
-            pal.is_dark,
-            LogoTone::Primary,
-            pal.text_primary,
-            sx + 7.0,
-            cy,
-            14.0,
-            alpha,
-        )?;
+        draw_provider_logo(canvas, entries[0].provider, sx + 7.0, cy, 13.5, prim, alpha);
         sx += 22.0;
     }
 
     for (i, entry) in entries.iter().enumerate() {
         if is_multi_provider && entry.show_provider_logo {
-            logo_cache.draw_provider_logo(
-                rt,
-                atlas,
-                entry.provider,
-                pal.is_dark,
-                LogoTone::Primary,
-                pal.text_primary,
-                sx + 6.5,
-                cy,
-                13.0,
-                alpha,
-            )?;
+            draw_provider_logo(canvas, entry.provider, sx + 6.5, cy, 13.0, prim, alpha);
             sx += 18.0;
         }
-
         let w = entry.window;
         let item_w = collapsed_item_width(w, input.now);
 
-        draw_text(
-            rt,
+        text.draw_text(
+            canvas,
             &w.short_label,
-            &st.ui_micro,
+            TextStyle::Micro,
             RectF::new(sx, rect.y + 1.5, 18.0, rect.h - 4.0),
-            &mut_br,
+            muted,
+            prefer_dwrite,
         );
-
         let pct_str = format!("{:.0}%", w.display_percent(input.cfg.number_mode));
         let val_col = pal.value_text_color(w.used_percent).mul_alpha(alpha);
-        let val_br = rt
-            .CreateSolidColorBrush(&val_col.d2d(), None)
-            .map_err(|e| format!("val_br: {e}"))?;
-        draw_text_tnum(
-            dw,
-            rt,
+        text.draw_text(
+            canvas,
             &pct_str,
-            &st.ui_notch_num,
-            typo,
+            TextStyle::NotchNum,
             RectF::new(sx + 17.0, rect.y, 34.0, rect.h),
-            &val_br,
+            val_col,
+            prefer_dwrite,
         );
 
         if w.pace_exhaustion(input.now).is_some() {
-            let base_c: ID2D1Brush = cau_br.clone().into();
-            draw_icon(
-                d2d,
-                rt,
-                &base_c,
-                stroke,
-                IconKind::Hourglass,
-                sx + 53.5,
-                cy,
-                10.5,
-            );
+            draw_icon(canvas, IconKind::Hourglass, sx + 53.5, cy, 10.5, caution);
         }
 
         sx += item_w;
         if i + 1 < count {
-            draw_text(
-                rt,
-                "·",
-                &st.ui_small_center,
-                RectF::new(sx, rect.y, 12.0, rect.h),
-                &prim_br,
-            );
+            canvas.fill_circle(sx + 6.0, cy, 1.3, muted.mul_alpha(0.85));
             sx += 12.0;
         }
     }
-
-    Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
-unsafe fn draw_expanded_shell(
-    d2d: &ID2D1Factory,
-    dw: &IDWriteFactory,
-    rt: &ID2D1RenderTarget,
-    stroke: &ID2D1StrokeStyle,
-    typo: &IDWriteTypography,
-    st: &TextStyles,
-    atlas: &LogoAtlas,
-    logo_cache: &mut LogoBitmapCache,
+fn draw_segmented_control(
+    canvas: &mut Canvas<'_>,
+    text: &mut TextEngine,
+    rect: RectF,
+    labels: &[&str],
+    active_frac: f32,
+    active_idx: usize,
+    use_accent_thumb: bool,
+    pal: &ThemePalette,
+    alpha: f32,
+    prefer_dwrite: bool,
+) {
+    let n = labels.len().max(1) as f32;
+    let outer_r = rect.h * 0.5;
+    canvas.fill_rounded_rect(rect, outer_r, pal.control_bg.mul_alpha(alpha));
+    canvas.stroke_rounded_rect(rect, outer_r, 0.75, pal.hairline.mul_alpha(alpha));
+
+    let seg_w = rect.w / n;
+    let thumb_w = seg_w - 4.0;
+    let thumb_x = rect.x + 2.0 + active_frac.clamp(0.0, n - 1.0) * seg_w;
+    let thumb_r = RectF::new(thumb_x, rect.y + 2.0, thumb_w, rect.h - 4.0);
+    let thumb_col = if use_accent_thumb {
+        pal.accent.mul_alpha(alpha)
+    } else {
+        pal.seg_thumb.mul_alpha(alpha)
+    };
+    canvas.fill_rounded_rect(thumb_r, thumb_r.h * 0.5, thumb_col);
+    if !use_accent_thumb {
+        canvas.stroke_rounded_rect(
+            thumb_r,
+            thumb_r.h * 0.5,
+            0.75,
+            pal.card_rim_top.mul_alpha(alpha * 0.65),
+        );
+    }
+
+    for (i, lbl) in labels.iter().enumerate() {
+        let item_r = RectF::new(rect.x + (i as f32) * seg_w, rect.y, seg_w, rect.h);
+        let fg = if i == active_idx {
+            if use_accent_thumb {
+                pal.primary_btn_fg.mul_alpha(alpha)
+            } else {
+                pal.text_primary.mul_alpha(alpha)
+            }
+        } else {
+            pal.text_secondary.mul_alpha(alpha)
+        };
+        text.draw_text(canvas, lbl, TextStyle::SmallCenter, item_r, fg, prefer_dwrite);
+    }
+}
+
+fn draw_expanded_shell(
+    canvas: &mut Canvas<'_>,
+    text: &mut TextEngine,
     pal: &ThemePalette,
     input: &RenderInput<'_>,
     layout: &ComputedLayout,
     alpha: f32,
-) -> Result<(), String> {
-    let prim_br = rt
-        .CreateSolidColorBrush(&pal.text_primary.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let sec_br = rt
-        .CreateSolidColorBrush(&pal.text_secondary.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let mut_br = rt
-        .CreateSolidColorBrush(&pal.text_muted.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let acc_br = rt
-        .CreateSolidColorBrush(&pal.accent.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let succ_br = rt
-        .CreateSolidColorBrush(&pal.success.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let hover_br = rt
-        .CreateSolidColorBrush(&pal.control_hover.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
+    prefer_dwrite: bool,
+) {
+    let prim = pal.text_primary.mul_alpha(alpha);
+    let sec = pal.text_secondary.mul_alpha(alpha);
+    let muted = pal.text_muted.mul_alpha(alpha);
+    let acc = pal.accent.mul_alpha(alpha);
+    let succ = pal.success.mul_alpha(alpha);
+    let hover_col = pal.control_hover.mul_alpha(alpha);
 
     let side_x = layout.expanded_rect.x;
     let is_hover = |act: &HitAction| input.hover_action == Some(act);
@@ -1741,23 +547,39 @@ unsafe fn draw_expanded_shell(
 
     match input.page {
         ActivePage::Overview => {
-            logo_cache.draw_brim_mark(
-                rt,
-                atlas,
-                pal.is_dark,
-                pal.healthy,
-                side_x + 21.0,
-                21.0,
-                16.0,
-                alpha,
-            )?;
-            draw_text(
-                rt,
-                "Brim",
-                &st.ui_title,
-                RectF::new(side_x + 34.0, 0.0, 120.0, 42.0),
-                &prim_br,
+            draw_skive_mark(canvas, side_x + 21.0, 21.0, 15.5, acc);
+            text.draw_text(
+                canvas,
+                "Skive",
+                TextStyle::Title,
+                RectF::new(side_x + 34.0, 0.0, 56.0, 42.0),
+                prim,
+                prefer_dwrite,
             );
+
+            // Best Pool Now recommendation pill (from advisor::best_available).
+            if let Some(best) = best_available(input.snapshots) {
+                let short_name = best.display_name.split_whitespace().next().unwrap_or(&best.display_name);
+                let label = format!("Best: {short_name} {:.0}%", best.remaining_percent.clamp(0.0, 100.0));
+                let tw = text.measure_width(&label, TextStyle::Badge, canvas.scale, prefer_dwrite);
+                let max_pw = (layout.mode_seg_rect.x - (side_x + 90.0)).max(0.0);
+                let pw = (tw + 16.0).clamp(64.0, max_pw.min(176.0));
+                if pw >= 64.0 {
+                    let pill = RectF::new(side_x + 86.0, 11.0, pw, 20.0);
+                    let pill_bg = pal.accent.mul_alpha(if pal.is_dark { 0.14 } else { 0.10 } * alpha);
+                    let pill_rim = pal.accent.mul_alpha(0.36 * alpha);
+                    canvas.fill_rounded_rect(pill, 10.0, pill_bg);
+                    canvas.stroke_rounded_rect(pill, 10.0, 0.85, pill_rim);
+                    text.draw_text(
+                        canvas,
+                        &label,
+                        TextStyle::Badge,
+                        pill,
+                        pal.accent.mul_alpha(alpha),
+                        prefer_dwrite,
+                    );
+                }
+            }
 
             let active_idx = if input.cfg.number_mode == NumberMode::Used {
                 1
@@ -1765,8 +587,8 @@ unsafe fn draw_expanded_shell(
                 0
             };
             draw_segmented_control(
-                rt,
-                st,
+                canvas,
+                text,
                 layout.mode_seg_rect,
                 &["Left", "Used"],
                 input.mode_thumb,
@@ -1774,86 +596,56 @@ unsafe fn draw_expanded_shell(
                 true,
                 pal,
                 alpha,
-            )?;
+                prefer_dwrite,
+            );
         }
         ActivePage::Settings => {
             let back_r = RectF::new(side_x + 12.0, 8.0, 74.0, 26.0);
-            draw_glass_surface(
-                rt,
+            let top_bg = if is_hover(&HitAction::BackToOverview) || is_press(&HitAction::BackToOverview) {
+                pal.control_hover
+            } else {
+                pal.capsule_fill
+            };
+            canvas.draw_glass_surface(
                 back_r,
                 13.0,
-                if is_hover(&HitAction::BackToOverview) || is_press(&HitAction::BackToOverview) {
-                    pal.control_hover
-                } else {
-                    pal.capsule_fill
-                },
+                top_bg,
                 pal.card_bottom,
                 pal.card_rim_top,
                 pal.card_rim_mid,
                 pal.card_rim_bottom,
                 alpha,
-            )?;
-            let base_prim: ID2D1Brush = prim_br.clone().into();
-            draw_icon(
-                d2d,
-                rt,
-                &base_prim,
-                stroke,
-                IconKind::Back,
-                back_r.x + 14.0,
-                back_r.y + 13.0,
-                11.0,
             );
-            draw_text(
-                rt,
+            draw_icon(canvas, IconKind::Back, back_r.x + 14.0, back_r.y + 13.0, 11.0, prim);
+            text.draw_text(
+                canvas,
                 "Usage",
-                &st.ui_small_center,
+                TextStyle::SmallCenter,
                 RectF::new(back_r.x + 18.0, back_r.y, 48.0, 26.0),
-                &prim_br,
+                prim,
+                prefer_dwrite,
             );
-            draw_text(
-                rt,
+            text.draw_text(
+                canvas,
                 "Settings",
-                &st.ui_title,
+                TextStyle::Title,
                 RectF::new(side_x + 96.0, 0.0, 140.0, 42.0),
-                &prim_br,
+                prim,
+                prefer_dwrite,
             );
         }
     }
 
-    let body_clip = d2d_rect(layout.content_clip_rect);
-    let _ = rt.PushAxisAlignedClip(&body_clip, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+    canvas.push_clip(layout.content_clip_rect);
     let dy = layout.header_rect.bottom() - input.scroll_y.clamp(0.0, layout.max_scroll);
 
     match input.page {
-        ActivePage::Overview => draw_overview_body(
-            d2d,
-            dw,
-            rt,
-            stroke,
-            typo,
-            st,
-            atlas,
-            logo_cache,
-            pal,
-            input,
-            layout,
-            dy,
-            alpha,
-        )?,
-        ActivePage::Settings => draw_settings_body(
-            d2d,
-            rt,
-            stroke,
-            st,
-            atlas,
-            logo_cache,
-            pal,
-            input,
-            layout,
-            dy,
-            alpha,
-        )?,
+        ActivePage::Overview => {
+            draw_overview_body(canvas, text, pal, input, layout, dy, alpha, prefer_dwrite);
+        }
+        ActivePage::Settings => {
+            draw_settings_body(canvas, text, pal, input, layout, dy, alpha, prefer_dwrite);
+        }
     }
 
     if layout.max_scroll > 1.0 {
@@ -1862,15 +654,17 @@ unsafe fn draw_expanded_shell(
             (track_h * (layout.content_clip_rect.h / layout.content_total_h)).clamp(24.0, track_h);
         let frac = input.scroll_y.clamp(0.0, layout.max_scroll) / layout.max_scroll;
         let thumb_y = layout.content_clip_rect.y + 4.0 + frac * (track_h - thumb_h);
-        let sb_rect = RectF::new(side_x + EXPANDED_W - 5.5, thumb_y, 2.5, thumb_h);
-        rt.FillRoundedRectangle(&d2d_rrect(sb_rect, 1.25), &mut_br);
+        canvas.fill_rounded_rect(
+            RectF::new(side_x + EXPANDED_W - 5.5, thumb_y, 2.5, thumb_h),
+            1.25,
+            muted,
+        );
     }
+    canvas.pop_clip();
 
-    let _ = rt.PopAxisAlignedClip();
-
+    // Footer glass bar.
     let fbar = layout.footer_bar_rect;
-    draw_glass_surface(
-        rt,
+    canvas.draw_glass_surface(
         fbar,
         16.0,
         pal.footer_fill,
@@ -1879,7 +673,7 @@ unsafe fn draw_expanded_shell(
         pal.card_rim_mid,
         pal.card_rim_bottom,
         alpha,
-    )?;
+    );
 
     match input.page {
         ActivePage::Overview => {
@@ -1892,54 +686,49 @@ unsafe fn draw_expanded_shell(
             let refreshing = input.snapshots.iter().any(|s| s.refreshing);
 
             if let Some(ts) = latest_fetch {
-                let base_s: ID2D1Brush = succ_br.clone().into();
                 draw_icon(
-                    d2d,
-                    rt,
-                    &base_s,
-                    stroke,
+                    canvas,
                     IconKind::CheckCircle,
                     fbar.x + 17.0,
                     fbar.y + fbar.h * 0.5,
                     13.0,
+                    succ,
                 );
                 let age = format_relative_age(Some(ts), input.now);
-                draw_text(
-                    rt,
+                text.draw_text(
+                    canvas,
                     &age,
-                    &st.ui_small,
+                    TextStyle::Small,
                     RectF::new(fbar.x + 28.0, fbar.y, 230.0, fbar.h),
-                    &sec_br,
+                    sec,
+                    prefer_dwrite,
                 );
             } else {
-                let base_m: ID2D1Brush = mut_br.clone().into();
                 draw_icon(
-                    d2d,
-                    rt,
-                    &base_m,
-                    stroke,
+                    canvas,
                     IconKind::Clock,
                     fbar.x + 17.0,
                     fbar.y + fbar.h * 0.5,
                     12.5,
+                    muted,
                 );
                 let lbl = if refreshing {
                     "Syncing providers..."
                 } else {
                     "Ready to connect"
                 };
-                draw_text(
-                    rt,
+                text.draw_text(
+                    canvas,
                     lbl,
-                    &st.ui_small,
+                    TextStyle::Small,
                     RectF::new(fbar.x + 28.0, fbar.y, 220.0, fbar.h),
-                    &sec_br,
+                    sec,
+                    prefer_dwrite,
                 );
             }
 
             if let Some(cap) = layout.footer_capsule_rect {
-                draw_glass_surface(
-                    rt,
+                canvas.draw_glass_surface(
                     cap,
                     13.0,
                     pal.capsule_fill,
@@ -1948,131 +737,83 @@ unsafe fn draw_expanded_shell(
                     pal.card_rim_mid,
                     pal.card_rim_bottom,
                     alpha,
-                )?;
-
+                );
                 let btn_specs = [
                     (cap.x + 2.0, HitAction::Refresh, IconKind::Refresh),
-                    (
-                        cap.x + 30.0,
-                        HitAction::TogglePin,
-                        IconKind::Pin(input.pinned),
-                    ),
+                    (cap.x + 30.0, HitAction::TogglePin, IconKind::Pin(input.pinned)),
                     (cap.x + 58.0, HitAction::OpenSettings, IconKind::Settings),
                 ];
                 for (bx, act, icon) in btn_specs {
                     let br = RectF::new(bx, cap.y + 1.0, 28.0, cap.h - 2.0);
                     if is_hover(&act) || is_press(&act) {
-                        rt.FillRoundedRectangle(&d2d_rrect(br, br.h * 0.5), &hover_br);
+                        canvas.fill_rounded_rect(br, br.h * 0.5, hover_col);
                     }
-                    let ib: ID2D1Brush =
-                        if matches!(act, HitAction::TogglePin) && input.pinned {
-                            acc_br.clone().into()
-                        } else {
-                            prim_br.clone().into()
-                        };
+                    let icol = if matches!(act, HitAction::TogglePin) && input.pinned {
+                        acc
+                    } else {
+                        prim
+                    };
                     let cx = br.x + 14.0;
                     let cy = br.y + br.h * 0.5;
                     if matches!(icon, IconKind::Refresh) && refreshing {
-                        let cos_a = input.spin_rad.cos();
-                        let sin_a = input.spin_rad.sin();
-                        let rot = Matrix3x2 {
-                            M11: cos_a,
-                            M12: sin_a,
-                            M21: -sin_a,
-                            M22: cos_a,
-                            M31: cx - cx * cos_a + cy * sin_a,
-                            M32: cy - cx * sin_a - cy * cos_a,
-                        };
-                        rt.SetTransform(&rot);
-                        draw_icon(d2d, rt, &ib, stroke, icon, cx, cy, 13.5);
-                        rt.SetTransform(&Matrix3x2::identity());
+                        draw_refresh_rotated(canvas, cx, cy, 13.5, icol, input.spin_rad);
                     } else {
-                        draw_icon(d2d, rt, &ib, stroke, icon, cx, cy, 13.5);
+                        draw_icon(canvas, icon, cx, cy, 13.5, icol);
                     }
                 }
             }
         }
         ActivePage::Settings => {
-            draw_text(
-                rt,
-                "Brim · Local only",
-                &st.ui_small,
+            text.draw_text(
+                canvas,
+                "Skive · Local only",
+                TextStyle::Small,
                 RectF::new(fbar.x + 14.0, fbar.y, 260.0, fbar.h),
-                &sec_br,
+                sec,
+                prefer_dwrite,
             );
             if let Some(qb) = layout.quit_btn_rect {
-                draw_glass_surface(
-                    rt,
+                let top_bg = if is_hover(&HitAction::QuitApp) {
+                    pal.control_hover
+                } else {
+                    pal.capsule_fill
+                };
+                canvas.draw_glass_surface(
                     qb,
                     12.0,
-                    if is_hover(&HitAction::QuitApp) {
-                        pal.control_hover
-                    } else {
-                        pal.capsule_fill
-                    },
+                    top_bg,
                     pal.card_bottom,
                     pal.card_rim_top,
                     pal.card_rim_mid,
                     pal.card_rim_bottom,
                     alpha,
-                )?;
-                draw_text(rt, "Quit", &st.ui_small_center, qb, &prim_br);
+                );
+                text.draw_text(canvas, "Quit", TextStyle::SmallCenter, qb, prim, prefer_dwrite);
             }
         }
     }
-
-    Ok(())
 }
 
 #[allow(clippy::too_many_arguments)]
-unsafe fn draw_overview_body(
-    d2d: &ID2D1Factory,
-    dw: &IDWriteFactory,
-    rt: &ID2D1RenderTarget,
-    stroke: &ID2D1StrokeStyle,
-    typo: &IDWriteTypography,
-    st: &TextStyles,
-    atlas: &LogoAtlas,
-    logo_cache: &mut LogoBitmapCache,
+fn draw_overview_body(
+    canvas: &mut Canvas<'_>,
+    text: &mut TextEngine,
     pal: &ThemePalette,
     input: &RenderInput<'_>,
     layout: &ComputedLayout,
     dy: f32,
     alpha: f32,
-) -> Result<(), String> {
-    let hair_br = rt
-        .CreateSolidColorBrush(&pal.hairline.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let prim_br = rt
-        .CreateSolidColorBrush(&pal.text_primary.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let sec_br = rt
-        .CreateSolidColorBrush(&pal.text_secondary.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let mut_br = rt
-        .CreateSolidColorBrush(&pal.text_muted.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let track_br = rt
-        .CreateSolidColorBrush(&pal.track_bg.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let tick_br = rt
-        .CreateSolidColorBrush(&pal.pace_tick.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let cau_br = rt
-        .CreateSolidColorBrush(&pal.caution.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let err_br = rt
-        .CreateSolidColorBrush(&pal.critical.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let pbtn_bg = rt
-        .CreateSolidColorBrush(&pal.primary_btn_bg.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let pbtn_fg = rt
-        .CreateSolidColorBrush(&pal.primary_btn_fg.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let ctrl_br = rt
-        .CreateSolidColorBrush(&pal.control_bg.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
+    prefer_dwrite: bool,
+) {
+    let hair = pal.hairline.mul_alpha(alpha);
+    let prim = pal.text_primary.mul_alpha(alpha);
+    let sec = pal.text_secondary.mul_alpha(alpha);
+    let muted = pal.text_muted.mul_alpha(alpha);
+    let cau = pal.caution.mul_alpha(alpha);
+    let err = pal.critical.mul_alpha(alpha);
+    let pbtn_bg = pal.primary_btn_bg.mul_alpha(alpha);
+    let pbtn_fg = pal.primary_btn_fg.mul_alpha(alpha);
+    let ctrl = pal.control_bg.mul_alpha(alpha);
 
     if layout.overview_cards.is_empty() {
         let cr = RectF::new(
@@ -2081,22 +822,24 @@ unsafe fn draw_overview_body(
             EXPANDED_W - OUTER_PAD * 2.0,
             96.0,
         );
-        draw_glass_card(rt, cr, 18.0, pal, alpha)?;
-        draw_text(
-            rt,
+        canvas.draw_glass_card(cr, 18.0, pal, alpha);
+        text.draw_text(
+            canvas,
             "No providers enabled",
-            &st.ui_card_title,
+            TextStyle::CardTitle,
             RectF::new(cr.x + 16.0, cr.y + 18.0, cr.w - 32.0, 22.0),
-            &prim_br,
+            prim,
+            prefer_dwrite,
         );
-        draw_text(
-            rt,
+        text.draw_text(
+            canvas,
             "Open Settings below to enable any of the 15 supported AI coding tools.",
-            &st.ui_meta,
+            TextStyle::Meta,
             RectF::new(cr.x + 16.0, cr.y + 44.0, cr.w - 32.0, 36.0),
-            &sec_br,
+            sec,
+            prefer_dwrite,
         );
-        return Ok(());
+        return;
     }
 
     for card in &layout.overview_cards {
@@ -2106,36 +849,29 @@ unsafe fn draw_overview_body(
         {
             continue;
         }
-        draw_glass_card(rt, cr, 18.0, pal, alpha)?;
+        canvas.draw_glass_card(cr, 18.0, pal, alpha);
 
         let snap = input.snapshots.iter().find(|s| s.provider == card.provider);
         let acc = snap.and_then(|s| s.active_account());
+        let spark = input.sparklines.iter().find(|s| s.provider == card.provider);
 
-        logo_cache.draw_provider_logo(
-            rt,
-            atlas,
-            card.provider,
-            pal.is_dark,
-            LogoTone::Primary,
-            pal.text_primary,
-            cr.x + 22.0,
-            cr.y + 20.0,
-            17.0,
-            alpha,
-        )?;
-        draw_text(
-            rt,
+        draw_provider_logo(canvas, card.provider, cr.x + 22.0, cr.y + 20.0, 17.0, prim, alpha);
+        text.draw_text(
+            canvas,
             card.provider.display_name(),
-            &st.ui_card_title,
-            RectF::new(cr.x + 37.0, cr.y + 1.0, 185.0, 38.0),
-            &prim_br,
+            TextStyle::CardTitle,
+            RectF::new(cr.x + 37.0, cr.y + 1.0, 134.0, 38.0),
+            prim,
+            prefer_dwrite,
         );
 
+        let mut right_edge = cr.right() - 12.0;
         if let Some(plan) = acc.and_then(|a| a.plan_name.as_deref()) {
-            let pw = (plan.len() as f32 * 6.4 + 18.0).clamp(54.0, 134.0);
-            let pr = RectF::new(cr.right() - 12.0 - pw, cr.y + 9.0, pw, 20.0);
-            draw_glass_surface(
-                rt,
+            let pw = (text.measure_width(plan, TextStyle::SmallCenter, canvas.scale, prefer_dwrite)
+                + 16.0)
+                .clamp(50.0, 126.0);
+            let pr = RectF::new(right_edge - pw, cr.y + 9.0, pw, 20.0);
+            canvas.draw_glass_surface(
                 pr,
                 10.0,
                 pal.capsule_fill,
@@ -2144,8 +880,37 @@ unsafe fn draw_overview_body(
                 pal.card_rim_mid,
                 pal.card_rim_bottom,
                 alpha,
-            )?;
-            draw_text(rt, plan, &st.ui_small_center, pr, &sec_br);
+            );
+            text.draw_text(canvas, plan, TextStyle::SmallCenter, pr, sec, prefer_dwrite);
+            right_edge = pr.x - 8.0;
+        }
+
+        // Micro burn-rate sparkline + optional depletion ETA indicator in card header.
+        if let Some(sp) = spark {
+            if sp.points.len() >= 2 && right_edge - (cr.x + 168.0) >= 48.0 {
+                let sw = 54.0f32.min(right_edge - (cr.x + 168.0));
+                let sp_r = RectF::new(right_edge - sw, cr.y + 11.0, sw, 16.0);
+                let sp_col = if sp.depletion_eta_mins.is_some() {
+                    pal.caution
+                } else {
+                    pal.accent
+                };
+                canvas.draw_sparkline(sp_r, &sp.points, sp_col, alpha);
+                if let Some(eta_m) = sp.depletion_eta_mins {
+                    let eta_txt = format!("ETA {}", format_duration_compact(chrono::Duration::minutes(eta_m.max(0))));
+                    let ew = text.measure_width(&eta_txt, TextStyle::Micro, canvas.scale, prefer_dwrite) + 2.0;
+                    if sp_r.x - ew - 6.0 >= cr.x + 132.0 {
+                        text.draw_text(
+                            canvas,
+                            &eta_txt,
+                            TextStyle::Micro,
+                            RectF::new(sp_r.x - ew - 5.0, cr.y + 12.0, ew, 14.0),
+                            cau,
+                            prefer_dwrite,
+                        );
+                    }
+                }
+            }
         }
 
         if card.show_account_tabs {
@@ -2162,8 +927,8 @@ unsafe fn draw_overview_body(
                     })
                     .collect();
                 draw_segmented_control(
-                    rt,
-                    st,
+                    canvas,
+                    text,
                     adj_seg,
                     &labels,
                     s.active_account_idx as f32,
@@ -2171,11 +936,11 @@ unsafe fn draw_overview_body(
                     false,
                     pal,
                     alpha,
-                )?;
+                    prefer_dwrite,
+                );
                 if let Some(add_r) = card.add_acc_rect {
                     let adj = RectF::new(add_r.x, add_r.y + dy, add_r.w, add_r.h);
-                    draw_glass_surface(
-                        rt,
+                    canvas.draw_glass_surface(
                         adj,
                         12.0,
                         pal.capsule_fill,
@@ -2184,18 +949,8 @@ unsafe fn draw_overview_body(
                         pal.card_rim_mid,
                         pal.card_rim_bottom,
                         alpha,
-                    )?;
-                    let base_p: ID2D1Brush = prim_br.clone().into();
-                    draw_icon(
-                        d2d,
-                        rt,
-                        &base_p,
-                        stroke,
-                        IconKind::Plus,
-                        adj.x + 12.0,
-                        adj.y + 12.0,
-                        11.0,
                     );
+                    draw_icon(canvas, IconKind::Plus, adj.x + 12.0, adj.y + 12.0, 11.0, prim);
                 }
             }
         }
@@ -2209,7 +964,6 @@ unsafe fn draw_overview_body(
 
             for (row_idx, row_windows) in rows.iter().enumerate() {
                 let row_y = card.windows_y_start + dy + (row_idx as f32) * QUOTA_ROW_H;
-
                 for (col_idx, w) in row_windows.iter().enumerate() {
                     let is_pair = row_windows.len() == 2;
                     let tile_x = if is_pair {
@@ -2224,12 +978,13 @@ unsafe fn draw_overview_body(
 
                     let label_w = if is_pair { iw * 0.56 } else { iw * 0.60 };
                     let pct_w = iw - label_w + 4.0;
-                    draw_text(
-                        rt,
+                    text.draw_text(
+                        canvas,
                         &w.label,
-                        &st.ui_label,
+                        TextStyle::Label,
                         RectF::new(ix, row_y + 4.0, label_w, 22.0),
-                        &prim_br,
+                        prim,
+                        prefer_dwrite,
                     );
 
                     let pct_val = w.display_percent(input.cfg.number_mode);
@@ -2240,55 +995,30 @@ unsafe fn draw_overview_body(
                         "used"
                     };
                     let val_col = pal.value_text_color(w.used_percent).mul_alpha(alpha);
-                    let val_br = rt
-                        .CreateSolidColorBrush(&val_col.d2d(), None)
-                        .map_err(|e| format!("val_br: {e}"))?;
-                    draw_quota_percent_pair(
-                        dw,
-                        rt,
+                    text.draw_quota_percent_pair(
+                        canvas,
                         &pct_num,
                         suffix,
-                        st,
-                        typo,
                         RectF::new(ix + iw - pct_w, row_y + 2.0, pct_w, 24.0),
-                        &val_br,
-                        &sec_br,
+                        val_col,
+                        sec,
+                        prefer_dwrite,
                     );
 
                     let track_y = row_y + 30.0;
-                    let track_h = 4.5;
-                    rt.FillRoundedRectangle(
-                        &d2d_rrect(RectF::new(ix, track_y, iw, track_h), track_h * 0.5),
-                        &track_br,
-                    );
                     let fill_frac = (pct_val / 100.0).clamp(0.0, 1.0) as f32;
-                    if fill_frac > 0.005 {
-                        let fw = (iw * fill_frac).max(track_h);
-                        let pcol = pal.progress_color(w.used_percent).mul_alpha(alpha);
-                        let pbr = rt
-                            .CreateSolidColorBrush(&pcol.d2d(), None)
-                            .map_err(|e| format!("pbr: {e}"))?;
-                        rt.FillRoundedRectangle(
-                            &d2d_rrect(RectF::new(ix, track_y, fw, track_h), track_h * 0.5),
-                            &pbr,
-                        );
-                    }
-                    if let Some(tick) = w.pace_tick_fraction(input.cfg.number_mode, input.now) {
-                        let tx = ix + iw * (tick as f32);
-                        rt.DrawLine(
-                            Vector2 {
-                                X: tx,
-                                Y: track_y - 1.5,
-                            },
-                            Vector2 {
-                                X: tx,
-                                Y: track_y + track_h + 1.5,
-                            },
-                            &tick_br,
-                            1.25,
-                            None,
-                        );
-                    }
+                    let pcol = pal.progress_color(w.used_percent);
+                    let tick = w
+                        .pace_tick_fraction(input.cfg.number_mode, input.now)
+                        .map(|t| t as f32);
+                    canvas.draw_progress_bar(
+                        RectF::new(ix, track_y, iw, 4.5),
+                        fill_frac,
+                        pcol,
+                        tick,
+                        pal,
+                        alpha,
+                    );
 
                     let reset_part = match (w.resets_at, &w.extra_detail) {
                         (Some(r), Some(detail)) if !is_pair => {
@@ -2318,97 +1048,43 @@ unsafe fn draw_overview_body(
                     };
 
                     if let Some(eta) = w.pace_exhaustion(input.now) {
-                        let base_c: ID2D1Brush = cau_br.clone().into();
-                        draw_icon(
-                            d2d,
-                            rt,
-                            &base_c,
-                            stroke,
-                            IconKind::Hourglass,
-                            ix + 5.0,
-                            row_y + 49.0,
-                            10.0,
-                        );
+                        draw_icon(canvas, IconKind::Hourglass, ix + 5.0, row_y + 49.0, 10.0, cau);
                         let line = format!("Out {} · {}", format_duration_compact(eta), reset_part);
-                        draw_text(
-                            rt,
+                        text.draw_text(
+                            canvas,
                             &line,
-                            &st.ui_small,
+                            TextStyle::Small,
                             RectF::new(ix + 14.0, row_y + 41.0, iw - 14.0, 16.0),
-                            &cau_br,
+                            cau,
+                            prefer_dwrite,
                         );
                     } else {
-                        let base_m: ID2D1Brush = mut_br.clone().into();
-                        draw_icon(
-                            d2d,
-                            rt,
-                            &base_m,
-                            stroke,
-                            IconKind::Clock,
-                            ix + 5.0,
-                            row_y + 49.0,
-                            10.0,
-                        );
-                        draw_text(
-                            rt,
+                        draw_icon(canvas, IconKind::Clock, ix + 5.0, row_y + 49.0, 10.0, muted);
+                        text.draw_text(
+                            canvas,
                             &reset_part,
-                            &st.ui_small,
+                            TextStyle::Small,
                             RectF::new(ix + 14.0, row_y + 41.0, iw - 14.0, 16.0),
-                            &sec_br,
+                            sec,
+                            prefer_dwrite,
                         );
                     }
 
                     if col_idx == 0 && is_pair {
                         let vx = grid_x + half_w + 0.5;
-                        rt.DrawLine(
-                            Vector2 {
-                                X: vx,
-                                Y: row_y + 7.0,
-                            },
-                            Vector2 {
-                                X: vx,
-                                Y: row_y + QUOTA_ROW_H - 9.0,
-                            },
-                            &hair_br,
-                            0.75,
-                            None,
-                        );
+                        canvas.draw_line_aa(vx, row_y + 7.0, vx, row_y + QUOTA_ROW_H - 9.0, 0.75, hair);
                     }
                 }
 
                 if row_idx + 1 < rows.len() {
                     let hy = row_y + QUOTA_ROW_H;
-                    rt.DrawLine(
-                        Vector2 {
-                            X: grid_x + 8.0,
-                            Y: hy,
-                        },
-                        Vector2 {
-                            X: grid_x + grid_w - 8.0,
-                            Y: hy,
-                        },
-                        &hair_br,
-                        0.75,
-                        None,
-                    );
+                    canvas.draw_line_aa(grid_x + 8.0, hy, grid_x + grid_w - 8.0, hy, 0.75, hair);
                 }
             }
 
             if let (Some(sr), Some(a)) = (card.status_strip_rect, acc) {
                 let adj = RectF::new(sr.x, sr.y + dy, sr.w, sr.h);
-                rt.DrawLine(
-                    Vector2 {
-                        X: adj.x,
-                        Y: adj.y - 3.0,
-                    },
-                    Vector2 {
-                        X: adj.right(),
-                        Y: adj.y - 3.0,
-                    },
-                    &hair_br,
-                    0.75,
-                    None,
-                );
+                canvas.draw_line_aa(adj.x, adj.y - 3.0, adj.right(), adj.y - 3.0, 0.75, hair);
                 let (ico, status_line) = match &a.freshness {
                     FreshnessState::RateLimited { retry_at } => {
                         let retry_txt = retry_at
@@ -2434,30 +1110,21 @@ unsafe fn draw_overview_body(
                     _ => (IconKind::Clock, String::new()),
                 };
                 if !status_line.is_empty() {
-                    let base_c: ID2D1Brush = cau_br.clone().into();
-                    draw_icon(
-                        d2d,
-                        rt,
-                        &base_c,
-                        stroke,
-                        ico,
-                        adj.x + 6.0,
-                        adj.y + adj.h * 0.5,
-                        10.5,
-                    );
-                    draw_text(
-                        rt,
+                    draw_icon(canvas, ico, adj.x + 6.0, adj.y + adj.h * 0.5, 10.5, cau);
+                    text.draw_text(
+                        canvas,
                         &status_line,
-                        &st.ui_small,
+                        TextStyle::Small,
                         RectF::new(adj.x + 17.0, adj.y, adj.w - 17.0, adj.h),
-                        &cau_br,
+                        cau,
+                        prefer_dwrite,
                     );
                 }
             }
         } else if card.provider == ProviderId::Antigravity {
             let top_y = cr.y + if card.show_account_tabs { 70.0 } else { 38.0 };
-            let msg = if let Some(err) = input.oauth_error {
-                err.to_string()
+            let msg = if let Some(err_msg) = input.oauth_error {
+                err_msg.to_string()
             } else if input.oauth_pending {
                 "Complete Google sign-in in your browser. Waiting for local callback...".to_string()
             } else if let Some(a) = acc {
@@ -2483,133 +1150,110 @@ unsafe fn draw_overview_body(
                 "Sign in with Google (read-only) to load Gemini, Argon & Claude quotas."
                     .to_string()
             };
-
-            let msg_br = if input.oauth_error.is_some()
-                || matches!(
-                    acc.map(|a| &a.freshness),
-                    Some(FreshnessState::AuthRequired { .. })
-                ) {
-                &err_br
+            let msg_col = if input.oauth_error.is_some()
+                || matches!(acc.map(|a| &a.freshness), Some(FreshnessState::AuthRequired { .. }))
+            {
+                err
             } else {
-                &sec_br
+                sec
             };
-            draw_text(
-                rt,
+            text.draw_text(
+                canvas,
                 &msg,
-                &st.ui_meta,
+                TextStyle::Meta,
                 RectF::new(cr.x + 14.0, top_y + 4.0, cr.w - 28.0, 42.0),
-                msg_br,
+                msg_col,
+                prefer_dwrite,
             );
-
             if let Some(btn) = card.sign_in_btn {
                 let adj = RectF::new(btn.x, btn.y + dy, btn.w, btn.h);
                 if input.oauth_pending {
-                    rt.FillRoundedRectangle(&d2d_rrect(adj, 10.0), &ctrl_br);
-                    rt.DrawRoundedRectangle(&d2d_rrect(adj, 10.0), &hair_br, 1.0, None);
-                    draw_text(rt, "Cancel sign-in", &st.ui_btn_center, adj, &prim_br);
+                    canvas.fill_rounded_rect(adj, 10.0, ctrl);
+                    canvas.stroke_rounded_rect(adj, 10.0, 1.0, hair);
+                    text.draw_text(canvas, "Cancel sign-in", TextStyle::BtnCenter, adj, prim, prefer_dwrite);
                 } else {
-                    rt.FillRoundedRectangle(&d2d_rrect(adj, 10.0), &pbtn_bg);
-                    draw_text(rt, "Sign in with Google", &st.ui_btn_center, adj, &pbtn_fg);
+                    canvas.fill_rounded_rect(adj, 10.0, pbtn_bg);
+                    text.draw_text(
+                        canvas,
+                        "Sign in with Google",
+                        TextStyle::BtnCenter,
+                        adj,
+                        pbtn_fg,
+                        prefer_dwrite,
+                    );
                 }
             }
         } else {
-            let (ico, msg, br) = match acc.map(|a| &a.freshness) {
+            let (ico, msg, col) = match acc.map(|a| &a.freshness) {
                 Some(FreshnessState::AuthRequired { message }) => {
-                    (IconKind::Warning, message.as_str(), &err_br)
+                    (IconKind::Warning, message.as_str(), err)
                 }
                 Some(FreshnessState::RateLimited { .. }) => (
                     IconKind::Hourglass,
                     "Rate limited · cooldown active, retrying next cycle.",
-                    &cau_br,
+                    cau,
                 ),
                 Some(FreshnessState::Stale { reason })
                 | Some(FreshnessState::Unavailable { reason }) => {
-                    (IconKind::Warning, reason.as_str(), &cau_br)
+                    (IconKind::Warning, reason.as_str(), cau)
                 }
                 Some(FreshnessState::NotConfigured { hint }) => {
-                    (IconKind::Clock, hint.as_str(), &sec_br)
+                    (IconKind::Clock, hint.as_str(), sec)
                 }
-                _ => (IconKind::Clock, card.provider.subtitle_hint(), &sec_br),
+                _ => (IconKind::Clock, card.provider.subtitle_hint(), sec),
             };
-            let ibr: ID2D1Brush = (*br).clone().into();
-            draw_icon(
-                d2d,
-                rt,
-                &ibr,
-                stroke,
-                ico,
-                cr.x + 21.0,
-                cr.y + 47.0,
-                11.0,
-            );
-            draw_text(
-                rt,
+            draw_icon(canvas, ico, cr.x + 21.0, cr.y + 47.0, 11.0, col);
+            text.draw_text(
+                canvas,
                 msg,
-                &st.ui_meta,
+                TextStyle::Meta,
                 RectF::new(cr.x + 33.0, cr.y + 40.0, cr.w - 47.0, 36.0),
-                br,
+                col,
+                prefer_dwrite,
             );
         }
     }
-
-    Ok(())
 }
 
 #[allow(clippy::too_many_arguments)]
-unsafe fn draw_settings_body(
-    d2d: &ID2D1Factory,
-    rt: &ID2D1RenderTarget,
-    stroke: &ID2D1StrokeStyle,
-    st: &TextStyles,
-    atlas: &LogoAtlas,
-    logo_cache: &mut LogoBitmapCache,
+fn draw_settings_body(
+    canvas: &mut Canvas<'_>,
+    text: &mut TextEngine,
     pal: &ThemePalette,
     input: &RenderInput<'_>,
     layout: &ComputedLayout,
     dy: f32,
     alpha: f32,
-) -> Result<(), String> {
+    prefer_dwrite: bool,
+) {
     let Some(si) = &layout.settings_info else {
-        return Ok(());
+        return;
     };
-
-    let hair_br = rt
-        .CreateSolidColorBrush(&pal.hairline.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let prim_br = rt
-        .CreateSolidColorBrush(&pal.text_primary.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let sec_br = rt
-        .CreateSolidColorBrush(&pal.text_secondary.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let mut_br = rt
-        .CreateSolidColorBrush(&pal.text_muted.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let succ_br = rt
-        .CreateSolidColorBrush(&pal.success.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let cau_br = rt
-        .CreateSolidColorBrush(&pal.caution.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
-    let acc_br = rt
-        .CreateSolidColorBrush(&pal.accent.mul_alpha(alpha).d2d(), None)
-        .map_err(|e| format!("br: {e}"))?;
+    let hair = pal.hairline.mul_alpha(alpha);
+    let prim = pal.text_primary.mul_alpha(alpha);
+    let sec = pal.text_secondary.mul_alpha(alpha);
+    let muted = pal.text_muted.mul_alpha(alpha);
+    let succ = pal.success.mul_alpha(alpha);
+    let cau = pal.caution.mul_alpha(alpha);
+    let acc = pal.accent.mul_alpha(alpha);
 
     let inner_x = layout.expanded_rect.x + OUTER_PAD;
 
-    draw_text(
-        rt,
+    text.draw_text(
+        canvas,
         "Providers",
-        &st.ui_section,
+        TextStyle::Section,
         RectF::new(inner_x + 4.0, si.providers_heading_y + dy, 90.0, 20.0),
-        &prim_br,
+        prim,
+        prefer_dwrite,
     );
-    draw_text(
-        rt,
+    text.draw_text(
+        canvas,
         "Track and pin to notch",
-        &st.ui_small,
+        TextStyle::Small,
         RectF::new(inner_x + 74.0, si.providers_heading_y + dy, 200.0, 20.0),
-        &mut_br,
+        muted,
+        prefer_dwrite,
     );
 
     let pbox = RectF::new(
@@ -2618,43 +1262,34 @@ unsafe fn draw_settings_body(
         si.providers_box_rect.w,
         si.providers_box_rect.h,
     );
-    draw_glass_card(rt, pbox, 16.0, pal, alpha)?;
+    canvas.draw_glass_card(pbox, 16.0, pal, alpha);
 
     let th_y = si.providers_table_header_y + dy;
-    draw_text(
-        rt,
+    text.draw_text(
+        canvas,
         "Provider",
-        &st.ui_small,
+        TextStyle::Small,
         RectF::new(inner_x + 12.0, th_y, 120.0, 28.0),
-        &mut_br,
+        muted,
+        prefer_dwrite,
     );
-    draw_text(
-        rt,
+    text.draw_text(
+        canvas,
         "Track",
-        &st.ui_small_center,
+        TextStyle::SmallCenter,
         RectF::new(inner_x + 236.0, th_y, 50.0, 28.0),
-        &mut_br,
+        muted,
+        prefer_dwrite,
     );
-    draw_text(
-        rt,
+    text.draw_text(
+        canvas,
         "Notch",
-        &st.ui_small_center,
+        TextStyle::SmallCenter,
         RectF::new(inner_x + 310.0, th_y, 50.0, 28.0),
-        &mut_br,
+        muted,
+        prefer_dwrite,
     );
-    rt.DrawLine(
-        Vector2 {
-            X: pbox.x,
-            Y: th_y + 28.0,
-        },
-        Vector2 {
-            X: pbox.right(),
-            Y: th_y + 28.0,
-        },
-        &hair_br,
-        0.75,
-        None,
-    );
+    canvas.draw_line_aa(pbox.x, th_y + 28.0, pbox.right(), th_y + 28.0, 0.75, hair);
 
     let row_count = layout.settings_rows.len();
     for (idx, row) in layout.settings_rows.iter().enumerate() {
@@ -2665,154 +1300,123 @@ unsafe fn draw_settings_body(
             && ry <= layout.content_clip_rect.bottom() + 4.0
         {
             let snap = input.snapshots.iter().find(|s| s.provider == row.provider);
-            let acc = snap.and_then(|s| s.active_account());
+            let acc_opt = snap.and_then(|s| s.active_account());
+            let logo_col = if pref.enabled { prim } else { muted };
+            draw_provider_logo(canvas, row.provider, inner_x + 22.0, ry + 21.0, 18.5, logo_col, 1.0);
 
-            let logo_col = if pref.enabled {
-                pal.text_primary
-            } else {
-                pal.text_muted
-            };
-            let tone = if pref.enabled {
-                LogoTone::Primary
-            } else {
-                LogoTone::Muted
-            };
-            logo_cache.draw_provider_logo(
-                rt,
-                atlas,
-                row.provider,
-                pal.is_dark,
-                tone,
-                logo_col,
-                inner_x + 22.0,
-                ry + 21.0,
-                19.0,
-                alpha,
-            )?;
-
-            draw_text(
-                rt,
+            text.draw_text(
+                canvas,
                 row.provider.display_name(),
-                &st.ui_body_med,
+                TextStyle::BodyMed,
                 RectF::new(inner_x + 40.0, ry + 5.0, 185.0, 18.0),
-                if pref.enabled { &prim_br } else { &sec_br },
+                if pref.enabled { prim } else { sec },
+                prefer_dwrite,
             );
 
             let (status_txt, status_col, status_icon) = if !pref.enabled {
-                ("Off", &mut_br, None)
+                ("Off", muted, None)
             } else {
-                match acc.map(|a| &a.freshness) {
+                match acc_opt.map(|a| &a.freshness) {
                     Some(FreshnessState::Current) => {
-                        ("Connected", &succ_br, Some(IconKind::CheckCircle))
+                        ("Connected", succ, Some(IconKind::CheckCircle))
                     }
                     Some(FreshnessState::Stale { .. }) => {
-                        ("Stale · cached", &cau_br, Some(IconKind::Warning))
+                        ("Stale · cached", cau, Some(IconKind::Warning))
                     }
                     Some(FreshnessState::RateLimited { .. }) => {
-                        ("Rate limited", &cau_br, Some(IconKind::Hourglass))
+                        ("Rate limited", cau, Some(IconKind::Hourglass))
                     }
                     Some(FreshnessState::AuthRequired { .. }) => {
-                        ("Auth needed", &cau_br, Some(IconKind::Warning))
+                        ("Auth needed", cau, Some(IconKind::Warning))
                     }
                     Some(FreshnessState::Unavailable { .. }) => {
-                        ("Unavailable", &cau_br, Some(IconKind::Warning))
+                        ("Unavailable", cau, Some(IconKind::Warning))
                     }
                     Some(FreshnessState::NotConfigured { .. }) => {
                         if row.provider == ProviderId::Antigravity {
-                            ("Sign in below", &sec_br, Some(IconKind::Clock))
+                            ("Sign in below", sec, Some(IconKind::Clock))
                         } else {
-                            ("Auto-detect / CLI", &sec_br, Some(IconKind::Clock))
+                            ("Auto-detect / CLI", sec, Some(IconKind::Clock))
                         }
                     }
-                    None => ("Pending refresh", &sec_br, Some(IconKind::Clock)),
+                    None => ("Pending refresh", sec, Some(IconKind::Clock)),
                 }
             };
 
             let mut st_x = inner_x + 40.0;
             if let Some(ico) = status_icon {
-                let ibr: ID2D1Brush = (*status_col).clone().into();
-                draw_icon(d2d, rt, &ibr, stroke, ico, st_x + 5.0, ry + 30.0, 9.5);
+                draw_icon(canvas, ico, st_x + 5.0, ry + 30.0, 9.5, status_col);
                 st_x += 13.0;
             }
-            draw_text(
-                rt,
+            text.draw_text(
+                canvas,
                 status_txt,
-                &st.ui_small,
+                TextStyle::Small,
                 RectF::new(st_x, ry + 22.5, 175.0, 15.0),
                 status_col,
+                prefer_dwrite,
             );
 
-            let tr = RectF::new(
-                row.track_switch_rect.x,
-                row.track_switch_rect.y + dy,
-                row.track_switch_rect.w,
-                row.track_switch_rect.h,
-            );
-            draw_macos_switch(rt, tr, pref.enabled, false, pal, alpha)?;
-
-            let nr = RectF::new(
-                row.notch_switch_rect.x,
-                row.notch_switch_rect.y + dy,
-                row.notch_switch_rect.w,
-                row.notch_switch_rect.h,
-            );
-            let notch_disabled = !pref.enabled;
-            draw_macos_switch(
-                rt,
-                nr,
-                pref.enabled && pref.show_in_notch,
-                notch_disabled,
+            canvas.draw_switch(
+                RectF::new(
+                    row.track_switch_rect.x,
+                    row.track_switch_rect.y + dy,
+                    row.track_switch_rect.w,
+                    row.track_switch_rect.h,
+                ),
+                pref.enabled,
+                false,
                 pal,
                 alpha,
-            )?;
+            );
+            canvas.draw_switch(
+                RectF::new(
+                    row.notch_switch_rect.x,
+                    row.notch_switch_rect.y + dy,
+                    row.notch_switch_rect.w,
+                    row.notch_switch_rect.h,
+                ),
+                pref.enabled && pref.show_in_notch,
+                !pref.enabled,
+                pal,
+                alpha,
+            );
 
             for (kind, cr, label) in &row.window_checks {
                 let adj = RectF::new(cr.x, cr.y + dy, cr.w, cr.h);
                 let checked = pref.pinned_windows.contains(kind);
-                draw_macos_checkbox(
-                    d2d,
-                    rt,
-                    stroke,
+                canvas.draw_checkbox(
                     RectF::new(adj.x, adj.y + 2.0, 14.0, 14.0),
                     checked,
                     !pref.show_in_notch,
                     pal,
                     alpha,
-                )?;
-                draw_text(
-                    rt,
+                );
+                text.draw_text(
+                    canvas,
                     label,
-                    &st.ui_small,
+                    TextStyle::Small,
                     RectF::new(adj.x + 19.0, adj.y, adj.w - 19.0, adj.h),
-                    if checked { &prim_br } else { &sec_br },
+                    if checked { prim } else { sec },
+                    prefer_dwrite,
                 );
             }
         }
 
         if idx + 1 < row_count {
             let line_y = ry + row.rect.h;
-            rt.DrawLine(
-                Vector2 {
-                    X: inner_x + 40.0,
-                    Y: line_y,
-                },
-                Vector2 {
-                    X: pbox.right(),
-                    Y: line_y,
-                },
-                &hair_br,
-                0.75,
-                None,
-            );
+            canvas.draw_line_aa(inner_x + 40.0, line_y, pbox.right(), line_y, 0.75, hair);
         }
     }
 
-    draw_text(
-        rt,
+    // Accounts box.
+    text.draw_text(
+        canvas,
         "Accounts",
-        &st.ui_section,
+        TextStyle::Section,
         RectF::new(inner_x + 4.0, si.accounts_heading_y + dy, 140.0, 20.0),
-        &prim_br,
+        prim,
+        prefer_dwrite,
     );
     let abox = RectF::new(
         si.accounts_box_rect.x,
@@ -2820,7 +1424,7 @@ unsafe fn draw_settings_body(
         si.accounts_box_rect.w,
         si.accounts_box_rect.h,
     );
-    draw_glass_card(rt, abox, 16.0, pal, alpha)?;
+    canvas.draw_glass_card(abox, 16.0, pal, alpha);
 
     let accs: Vec<&AccountSnapshot> = input
         .snapshots
@@ -2836,23 +1440,23 @@ unsafe fn draw_settings_body(
 
     for (idx, row_r, rm_r) in &si.account_row_rects {
         let rr = RectF::new(row_r.x, row_r.y + dy, row_r.w, row_r.h);
-        if let Some(acc) = accs.get(*idx) {
-            let title = if let Some(plan) = &acc.plan_name {
-                format!("{} · {}", acc.account_label, plan)
+        if let Some(a) = accs.get(*idx) {
+            let title = if let Some(plan) = &a.plan_name {
+                format!("{} · {}", a.account_label, plan)
             } else {
-                acc.account_label.clone()
+                a.account_label.clone()
             };
-            draw_text(
-                rt,
+            text.draw_text(
+                canvas,
                 &title,
-                &st.ui_body,
+                TextStyle::Body,
                 RectF::new(rr.x + 14.0, rr.y, rr.w - 92.0, rr.h),
-                &prim_br,
+                prim,
+                prefer_dwrite,
             );
         }
         let adj_rm = RectF::new(rm_r.x, rm_r.y + dy, rm_r.w, rm_r.h);
-        draw_glass_surface(
-            rt,
+        canvas.draw_glass_surface(
             adj_rm,
             12.0,
             pal.capsule_fill,
@@ -2861,22 +1465,9 @@ unsafe fn draw_settings_body(
             pal.card_rim_mid,
             pal.card_rim_bottom,
             alpha,
-        )?;
-        draw_text(rt, "Remove", &st.ui_small_center, adj_rm, &sec_br);
-
-        rt.DrawLine(
-            Vector2 {
-                X: rr.x + 14.0,
-                Y: rr.bottom(),
-            },
-            Vector2 {
-                X: rr.right(),
-                Y: rr.bottom(),
-            },
-            &hair_br,
-            0.75,
-            None,
         );
+        text.draw_text(canvas, "Remove", TextStyle::SmallCenter, adj_rm, sec, prefer_dwrite);
+        canvas.draw_line_aa(rr.x + 14.0, rr.bottom(), rr.right(), rr.bottom(), 0.75, hair);
     }
 
     let add_r = RectF::new(
@@ -2890,20 +1481,23 @@ unsafe fn draw_settings_body(
     } else {
         "+ Add Google account"
     };
-    draw_text(
-        rt,
+    text.draw_text(
+        canvas,
         add_lbl,
-        &st.ui_body_med,
+        TextStyle::BodyMed,
         RectF::new(add_r.x + 14.0, add_r.y, add_r.w - 28.0, add_r.h),
-        &acc_br,
+        acc,
+        prefer_dwrite,
     );
 
-    draw_text(
-        rt,
-        "General",
-        &st.ui_section,
+    // Behavior / General box.
+    text.draw_text(
+        canvas,
+        "Behavior",
+        TextStyle::Section,
         RectF::new(inner_x + 4.0, si.general_heading_y + dy, 140.0, 20.0),
-        &prim_br,
+        prim,
+        prefer_dwrite,
     );
     let gbox = RectF::new(
         si.general_box_rect.x,
@@ -2911,112 +1505,199 @@ unsafe fn draw_settings_body(
         si.general_box_rect.w,
         si.general_box_rect.h,
     );
-    draw_glass_card(rt, gbox, 16.0, pal, alpha)?;
+    canvas.draw_glass_card(gbox, 16.0, pal, alpha);
 
     let mut gy = gbox.y;
-    draw_text(
-        rt,
+    text.draw_text(
+        canvas,
         "Numbers",
-        &st.ui_body,
+        TextStyle::Body,
         RectF::new(inner_x + 14.0, gy, 120.0, 38.0),
-        &prim_br,
+        prim,
+        prefer_dwrite,
     );
-    let n_idx = if input.cfg.number_mode == NumberMode::Used {
-        1
-    } else {
-        0
-    };
-    let n_seg = RectF::new(
-        si.numbers_seg_rect.x,
-        si.numbers_seg_rect.y + dy,
-        si.numbers_seg_rect.w,
-        si.numbers_seg_rect.h,
-    );
+    let n_idx = if input.cfg.number_mode == NumberMode::Used { 1 } else { 0 };
     draw_segmented_control(
-        rt,
-        st,
-        n_seg,
+        canvas,
+        text,
+        RectF::new(si.numbers_seg_rect.x, si.numbers_seg_rect.y + dy, si.numbers_seg_rect.w, si.numbers_seg_rect.h),
         &["Left", "Used"],
         n_idx as f32,
         n_idx,
         true,
         pal,
         alpha,
-    )?;
-    gy += 38.0;
-    rt.DrawLine(
-        Vector2 {
-            X: inner_x + 14.0,
-            Y: gy,
-        },
-        Vector2 {
-            X: gbox.right(),
-            Y: gy,
-        },
-        &hair_br,
-        0.75,
-        None,
+        prefer_dwrite,
     );
+    gy += 38.0;
+    canvas.draw_line_aa(inner_x + 14.0, gy, gbox.right(), gy, 0.75, hair);
 
-    draw_text(
-        rt,
+    text.draw_text(
+        canvas,
         "Position",
-        &st.ui_body,
+        TextStyle::Body,
         RectF::new(inner_x + 14.0, gy, 100.0, 38.0),
-        &prim_br,
+        prim,
+        prefer_dwrite,
     );
     let pl_idx = NotchPlacement::ALL
         .iter()
         .position(|p| *p == input.cfg.placement)
         .unwrap_or(0);
-    let p_seg = RectF::new(
-        si.placement_seg_rect.x,
-        si.placement_seg_rect.y + dy,
-        si.placement_seg_rect.w,
-        si.placement_seg_rect.h,
-    );
     draw_segmented_control(
-        rt,
-        st,
-        p_seg,
+        canvas,
+        text,
+        RectF::new(si.placement_seg_rect.x, si.placement_seg_rect.y + dy, si.placement_seg_rect.w, si.placement_seg_rect.h),
         &["Notch", "Below", "Right", "Left"],
         pl_idx as f32,
         pl_idx,
         false,
         pal,
         alpha,
-    )?;
+        prefer_dwrite,
+    );
     gy += 38.0;
-    rt.DrawLine(
-        Vector2 {
-            X: inner_x + 14.0,
-            Y: gy,
-        },
-        Vector2 {
-            X: gbox.right(),
-            Y: gy,
-        },
-        &hair_br,
-        0.75,
-        None,
-    );
+    canvas.draw_line_aa(inner_x + 14.0, gy, gbox.right(), gy, 0.75, hair);
 
-    draw_text(
-        rt,
+    let ref_lbl = if input.cfg.refresh_minutes == 1 {
+        "Every minute".to_string()
+    } else {
+        format!("Every {} minutes", input.cfg.refresh_minutes)
+    };
+    draw_cycle_row(
+        canvas,
+        text,
+        pal,
+        inner_x,
+        gbox.right(),
+        gy,
         "Refresh",
-        &st.ui_body,
+        RectF::new(si.refresh_btn_rect.x, si.refresh_btn_rect.y + dy, si.refresh_btn_rect.w, si.refresh_btn_rect.h),
+        &ref_lbl,
+        alpha,
+        prefer_dwrite,
+    );
+    gy += 38.0;
+    canvas.draw_line_aa(inner_x + 14.0, gy, gbox.right(), gy, 0.75, hair);
+
+    text.draw_text(
+        canvas,
+        "Appearance",
+        TextStyle::Body,
         RectF::new(inner_x + 14.0, gy, 120.0, 38.0),
-        &prim_br,
+        prim,
+        prefer_dwrite,
     );
-    let rb = RectF::new(
-        si.refresh_btn_rect.x,
-        si.refresh_btn_rect.y + dy,
-        si.refresh_btn_rect.w,
-        si.refresh_btn_rect.h,
+    let tm_idx = match input.cfg.theme {
+        ThemeMode::System => 0,
+        ThemeMode::Dark => 1,
+        ThemeMode::Light => 2,
+    };
+    draw_segmented_control(
+        canvas,
+        text,
+        RectF::new(si.theme_seg_rect.x, si.theme_seg_rect.y + dy, si.theme_seg_rect.w, si.theme_seg_rect.h),
+        &["Auto", "Dark", "Light"],
+        tm_idx as f32,
+        tm_idx,
+        false,
+        pal,
+        alpha,
+        prefer_dwrite,
     );
-    draw_glass_surface(
-        rt,
-        rb,
+    gy += 38.0;
+    canvas.draw_line_aa(inner_x + 14.0, gy, gbox.right(), gy, 0.75, hair);
+
+    let toggle_rows = [
+        ("Expand on hover", input.cfg.hover_to_expand, si.hover_switch_rect),
+        ("Hide in fullscreen", input.cfg.hide_in_fullscreen, si.fullscreen_switch_rect),
+        ("Launch at login", input.cfg.launch_at_login, si.login_switch_rect),
+        ("Quota alerts", input.cfg.alerts_enabled, si.alerts_switch_rect),
+        ("Skip splash", input.cfg.skip_splash, si.skip_splash_switch_rect),
+    ];
+    for (lbl, on, sw_r) in toggle_rows {
+        text.draw_text(
+            canvas,
+            lbl,
+            TextStyle::Body,
+            RectF::new(inner_x + 14.0, gy, 240.0, 36.0),
+            prim,
+            prefer_dwrite,
+        );
+        canvas.draw_switch(
+            RectF::new(sw_r.x, sw_r.y + dy, sw_r.w, sw_r.h),
+            on,
+            false,
+            pal,
+            alpha,
+        );
+        gy += 36.0;
+        canvas.draw_line_aa(inner_x + 14.0, gy, gbox.right(), gy, 0.75, hair);
+    }
+
+    let mon_lbl = format_monitor_target_label(&input.cfg.monitor_target);
+    draw_cycle_row(
+        canvas,
+        text,
+        pal,
+        inner_x,
+        gbox.right(),
+        gy,
+        "Monitor",
+        RectF::new(si.monitor_btn_rect.x, si.monitor_btn_rect.y + dy, si.monitor_btn_rect.w, si.monitor_btn_rect.h),
+        &mon_lbl,
+        alpha,
+        prefer_dwrite,
+    );
+    gy += 38.0;
+    canvas.draw_line_aa(inner_x + 14.0, gy, gbox.right(), gy, 0.75, hair);
+
+    let hk_lbl = input
+        .cfg
+        .global_hotkey
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or("Off");
+    draw_cycle_row(
+        canvas,
+        text,
+        pal,
+        inner_x,
+        gbox.right(),
+        gy,
+        "Global hotkey",
+        RectF::new(si.hotkey_btn_rect.x, si.hotkey_btn_rect.y + dy, si.hotkey_btn_rect.w, si.hotkey_btn_rect.h),
+        hk_lbl,
+        alpha,
+        prefer_dwrite,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_cycle_row(
+    canvas: &mut Canvas<'_>,
+    text: &mut TextEngine,
+    pal: &ThemePalette,
+    inner_x: f32,
+    box_right: f32,
+    y: f32,
+    title: &str,
+    btn_rect: RectF,
+    value_label: &str,
+    alpha: f32,
+    prefer_dwrite: bool,
+) {
+    let _ = box_right;
+    text.draw_text(
+        canvas,
+        title,
+        TextStyle::Body,
+        RectF::new(inner_x + 14.0, y, 140.0, 38.0),
+        pal.text_primary.mul_alpha(alpha),
+        prefer_dwrite,
+    );
+    canvas.draw_glass_surface(
+        btn_rect,
         12.0,
         pal.capsule_fill,
         pal.card_bottom,
@@ -3024,141 +1705,34 @@ unsafe fn draw_settings_body(
         pal.card_rim_mid,
         pal.card_rim_bottom,
         alpha,
-    )?;
-    let ref_lbl = if input.cfg.refresh_minutes == 1 {
-        "Every minute".to_string()
-    } else {
-        format!("Every {} minutes", input.cfg.refresh_minutes)
-    };
-    draw_text(
-        rt,
-        &ref_lbl,
-        &st.ui_small_center,
-        RectF::new(rb.x + 6.0, rb.y, rb.w - 22.0, rb.h),
-        &prim_br,
     );
-    let base_s: ID2D1Brush = sec_br.clone().into();
+    text.draw_text(
+        canvas,
+        value_label,
+        TextStyle::SmallCenter,
+        RectF::new(btn_rect.x + 6.0, btn_rect.y, btn_rect.w - 22.0, btn_rect.h),
+        pal.text_primary.mul_alpha(alpha),
+        prefer_dwrite,
+    );
     draw_icon(
-        d2d,
-        rt,
-        &base_s,
-        stroke,
+        canvas,
         IconKind::ChevronUpDown,
-        rb.right() - 12.0,
-        rb.y + rb.h * 0.5,
+        btn_rect.right() - 12.0,
+        btn_rect.y + btn_rect.h * 0.5,
         10.5,
+        pal.text_secondary.mul_alpha(alpha),
     );
-    gy += 38.0;
-    rt.DrawLine(
-        Vector2 {
-            X: inner_x + 14.0,
-            Y: gy,
-        },
-        Vector2 {
-            X: gbox.right(),
-            Y: gy,
-        },
-        &hair_br,
-        0.75,
-        None,
-    );
+}
 
-    draw_text(
-        rt,
-        "Appearance",
-        &st.ui_body,
-        RectF::new(inner_x + 14.0, gy, 120.0, 38.0),
-        &prim_br,
-    );
-    let tm_idx = match input.cfg.theme {
-        ThemeMode::System => 0,
-        ThemeMode::Dark => 1,
-        ThemeMode::Light => 2,
-    };
-    let t_seg = RectF::new(
-        si.theme_seg_rect.x,
-        si.theme_seg_rect.y + dy,
-        si.theme_seg_rect.w,
-        si.theme_seg_rect.h,
-    );
-    draw_segmented_control(
-        rt,
-        st,
-        t_seg,
-        &["Auto", "Dark", "Light"],
-        tm_idx as f32,
-        tm_idx,
-        false,
-        pal,
-        alpha,
-    )?;
-    gy += 38.0;
-    rt.DrawLine(
-        Vector2 {
-            X: inner_x + 14.0,
-            Y: gy,
+pub fn format_monitor_target_label(target: &str) -> String {
+    match target.trim().to_ascii_lowercase().as_str() {
+        "" | "primary" => "Primary".to_string(),
+        "cursor" => "Follow cursor".to_string(),
+        idx_str => match idx_str.parse::<usize>() {
+            Ok(i) => format!("Display {}", i + 1),
+            Err(_) => "Primary".to_string(),
         },
-        Vector2 {
-            X: gbox.right(),
-            Y: gy,
-        },
-        &hair_br,
-        0.75,
-        None,
-    );
-
-    let toggle_rows = [
-        (
-            "Expand on hover",
-            input.cfg.hover_to_expand,
-            si.hover_switch_rect,
-        ),
-        (
-            "Hide in fullscreen",
-            input.cfg.hide_in_fullscreen,
-            si.fullscreen_switch_rect,
-        ),
-        (
-            "Launch at login",
-            input.cfg.launch_at_login,
-            si.login_switch_rect,
-        ),
-    ];
-    for (ti, (lbl, on, sw_r)) in toggle_rows.iter().enumerate() {
-        draw_text(
-            rt,
-            lbl,
-            &st.ui_body,
-            RectF::new(inner_x + 14.0, gy, 240.0, 36.0),
-            &prim_br,
-        );
-        draw_macos_switch(
-            rt,
-            RectF::new(sw_r.x, sw_r.y + dy, sw_r.w, sw_r.h),
-            *on,
-            false,
-            pal,
-            alpha,
-        )?;
-        gy += 36.0;
-        if ti + 1 < toggle_rows.len() {
-            rt.DrawLine(
-                Vector2 {
-                    X: inner_x + 14.0,
-                    Y: gy,
-                },
-                Vector2 {
-                    X: gbox.right(),
-                    Y: gy,
-                },
-                &hair_br,
-                0.75,
-                None,
-            );
-        }
     }
-
-    Ok(())
 }
 
 #[cfg(test)]
@@ -3166,64 +1740,38 @@ mod tests {
     use super::*;
 
     #[test]
-    fn compact_idle_surface_shrinks_and_grows_smoothly() {
-        let mut engine = D2dEngine::new().unwrap();
+    fn compact_idle_surface_stays_tiny_and_zero_dwrite() {
+        let mut engine = SkiveEngine::new();
         let cfg = AppConfig::default();
         let now = Utc::now();
         let area = DesktopWorkArea::default();
-
-        let (cw, ch, crop_px, _, _, _) = engine
-            .render_to_bgra_with_mode(
-                &RenderInput {
-                    cfg: &cfg,
-                    snapshots: &[],
-                    page: ActivePage::Overview,
-                    expand_phase: 0.0,
-                    mode_thumb: 0.0,
-                    spin_rad: 0.0,
-                    scroll_y: 0.0,
-                    pinned: false,
-                    oauth_pending: false,
-                    oauth_error: None,
-                    hover_action: None,
-                    pressed_action: None,
-                    system_dark: true,
-                    now,
-                    area,
-                },
-                96,
-                true,
-            )
-            .unwrap();
-        assert!(cw <= 340, "expected collapsed width <= 340px, got {cw}");
-        assert!(ch <= 36, "expected collapsed height <= 36px, got {ch}");
-        assert!(crop_px > 0);
-
-        let (ew, eh, ecrop, _, _, _) = engine
-            .render_to_bgra_with_mode(
-                &RenderInput {
-                    cfg: &cfg,
-                    snapshots: &[],
-                    page: ActivePage::Overview,
-                    expand_phase: 1.0,
-                    mode_thumb: 0.0,
-                    spin_rad: 0.0,
-                    scroll_y: 0.0,
-                    pinned: false,
-                    oauth_pending: false,
-                    oauth_error: None,
-                    hover_action: None,
-                    pressed_action: None,
-                    system_dark: true,
-                    now,
-                    area,
-                },
-                96,
-                true,
-            )
-            .unwrap();
-        assert_eq!(ecrop, 0);
-        assert!(ew > cw);
-        assert!(eh > 300);
+        let input = RenderInput {
+            cfg: &cfg,
+            snapshots: &[],
+            sparklines: &[],
+            page: ActivePage::Overview,
+            expand_phase: 0.0,
+            mode_thumb: 0.0,
+            spin_rad: 0.0,
+            scroll_y: 0.0,
+            pinned: false,
+            oauth_pending: false,
+            oauth_error: None,
+            hover_action: None,
+            pressed_action: None,
+            system_dark: true,
+            now,
+            area,
+        };
+        let plan = SkiveEngine::plan_frame(&input, 96, true);
+        assert!(plan.w_px <= 220, "expected tiny collapsed width, got {}", plan.w_px);
+        assert!(plan.h_px <= 36, "expected collapsed height <= 36, got {}", plan.h_px);
+        assert!(plan.crop_x_px > 0);
+        let mut bits = vec![0u8; (plan.w_px * plan.h_px * 4) as usize];
+        engine.render_into_surface(&mut bits, &plan, &input, 96, false);
+        // DirectWrite must NOT have loaded on collapsed idle render!
+        assert!(!engine.text.is_dwrite_loaded());
+        let non_zero = bits.chunks_exact(4).filter(|p| p[3] > 0).count();
+        assert!(non_zero > 500, "collapsed notch rendered empty pixels: {non_zero}");
     }
 }

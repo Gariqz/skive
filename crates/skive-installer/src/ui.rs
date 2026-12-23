@@ -1,8 +1,8 @@
 use crate::installer::{middle_elide_path, ExistingInstall, InstallOptions, InstallReceipt};
-use brim_core::config::ThemeMode;
-use brim_core::model::ProviderId;
-use brim_core::ui::layout::RectF;
-use brim_core::ui::theme::{ColorRgba, ThemePalette};
+use skive_core::config::ThemeMode;
+use skive_core::model::ProviderId;
+use skive_core::ui::layout::RectF;
+use skive_core::ui::theme::{ColorRgba, ThemePalette};
 use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use windows::core::{Interface, PCWSTR};
@@ -49,10 +49,10 @@ pub const PROOF_PAD: f32 = 28.0;
 pub const HEADER_H: f32 = 52.0;
 const OUTER_PAD: f32 = 24.0;
 pub const SHELL_RADIUS: f32 = 20.0;
-const BRIM_ICON_SIZE: u32 = 128;
+const SKIVE_ICON_SIZE: u32 = 128;
 
-const BRIM_ICON_128_PNG: &[u8] = include_bytes!("../../../assets/brand/brim-icon-128.png");
-const BRIM_MARK_64_PNG: &[u8] = include_bytes!("../../../assets/brand/brim-mark-64.png");
+const SKIVE_ICON_128_PNG: &[u8] = include_bytes!("../../../assets/brand/skive-icon-128.png");
+const SKIVE_MARK_64_PNG: &[u8] = include_bytes!("../../../assets/brand/skive-mark-64.png");
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InstallerScreen {
@@ -78,7 +78,7 @@ pub enum InstallerAction {
     ToggleLaunchAfter,
     Install,
     GoUninstall,
-    LaunchBrim,
+    LaunchSkive,
     Done,
     ToggleRemoveUserData,
     ConfirmUninstall,
@@ -196,8 +196,8 @@ pub struct D2dInstallerRenderer {
     stroke_round: ID2D1StrokeStyle,
     tab_typo: IDWriteTypography,
     styles: TextStyles,
-    brim_icon_pbgra: Vec<u8>,
-    brim_mark_alpha: Vec<u8>,
+    skive_icon_pbgra: Vec<u8>,
+    skive_mark_alpha: Vec<u8>,
     cached_icon: Option<ID2D1Bitmap>,
     cached_mark: Option<(bool, ID2D1Bitmap)>,
     bitmap: Option<(u32, u32, IWICBitmap, ID2D1RenderTarget)>,
@@ -238,9 +238,9 @@ impl D2dInstallerRenderer {
                 .map_err(|e| format!("AddFontFeature(tnum): {e}"))?;
 
             let styles = create_styles(&dwrite)?;
-            let brim_icon_pbgra = decode_png_pbgra(&wic, BRIM_ICON_128_PNG, BRIM_ICON_SIZE)?;
-            let mark_pbgra = decode_png_pbgra(&wic, BRIM_MARK_64_PNG, 64)?;
-            let brim_mark_alpha = mark_pbgra.chunks_exact(4).map(|px| px[3]).collect();
+            let skive_icon_pbgra = decode_png_pbgra(&wic, SKIVE_ICON_128_PNG, SKIVE_ICON_SIZE)?;
+            let mark_pbgra = decode_png_pbgra(&wic, SKIVE_MARK_64_PNG, 64)?;
+            let skive_mark_alpha = mark_pbgra.chunks_exact(4).map(|px| px[3]).collect();
 
             Ok(Self {
                 d2d,
@@ -249,8 +249,8 @@ impl D2dInstallerRenderer {
                 stroke_round,
                 tab_typo,
                 styles,
-                brim_icon_pbgra,
-                brim_mark_alpha,
+                skive_icon_pbgra,
+                skive_mark_alpha,
                 cached_icon: None,
                 cached_mark: None,
                 bitmap: None,
@@ -382,7 +382,7 @@ impl D2dInstallerRenderer {
         }
     }
 
-    unsafe fn draw_brim_icon(
+    unsafe fn draw_skive_icon(
         &mut self,
         rt: &ID2D1RenderTarget,
         cx: f32,
@@ -403,14 +403,14 @@ impl D2dInstallerRenderer {
             let created = rt
                 .CreateBitmap(
                     D2D_SIZE_U {
-                        width: BRIM_ICON_SIZE,
-                        height: BRIM_ICON_SIZE,
+                        width: SKIVE_ICON_SIZE,
+                        height: SKIVE_ICON_SIZE,
                     },
-                    Some(self.brim_icon_pbgra.as_ptr() as *const _),
-                    BRIM_ICON_SIZE * 4,
+                    Some(self.skive_icon_pbgra.as_ptr() as *const _),
+                    SKIVE_ICON_SIZE * 4,
                     &props,
                 )
-                .map_err(|e| format!("CreateBitmap(brim-icon): {e}"))?;
+                .map_err(|e| format!("CreateBitmap(skive-icon): {e}"))?;
             self.cached_icon = Some(created.clone());
             created
         };
@@ -431,7 +431,7 @@ impl D2dInstallerRenderer {
         Ok(())
     }
 
-    unsafe fn draw_brim_mark(
+    unsafe fn draw_skive_mark(
         &mut self,
         rt: &ID2D1RenderTarget,
         is_dark: bool,
@@ -444,7 +444,7 @@ impl D2dInstallerRenderer {
             Some((cached_dark, b)) if *cached_dark == is_dark => b.clone(),
             _ => {
                 let mut pbgra = vec![0u8; 64 * 64 * 4];
-                for (idx, &mask_a) in self.brim_mark_alpha.iter().enumerate() {
+                for (idx, &mask_a) in self.skive_mark_alpha.iter().enumerate() {
                     let a_f = (mask_a as f32 / 255.0) * color.a.clamp(0.0, 1.0);
                     let off = idx * 4;
                     pbgra[off] = (color.b * a_f * 255.0).round().clamp(0.0, 255.0) as u8;
@@ -470,7 +470,7 @@ impl D2dInstallerRenderer {
                         64 * 4,
                         &props,
                     )
-                    .map_err(|e| format!("CreateBitmap(brim-mark): {e}"))?;
+                    .map_err(|e| format!("CreateBitmap(skive-mark): {e}"))?;
                 self.cached_mark = Some((is_dark, created.clone()));
                 created
             }
@@ -548,7 +548,7 @@ impl D2dInstallerRenderer {
             .CreateSolidColorBrush(&pal.text_muted.d2d(), None)
             .map_err(|e| format!("mut br: {e}"))?;
 
-        self.draw_brim_mark(
+        self.draw_skive_mark(
             rt,
             pal.is_dark,
             pal.healthy,
@@ -558,7 +558,7 @@ impl D2dInstallerRenderer {
         )?;
         draw_text(
             rt,
-            "Brim Setup",
+            "Skive Setup",
             &self.styles.ui_header,
             RectF::new(shell.x + OUTER_PAD + 22.0, shell.y + 12.0, 92.0, 28.0),
             &sec_br,
@@ -706,12 +706,12 @@ impl D2dInstallerRenderer {
             .CreateSolidColorBrush(&pal.hairline.d2d(), None)
             .map_err(|e| format!("hair: {e}"))?;
 
-        self.draw_brim_icon(rt, inner_x + 26.0, shell.y + 82.0, 52.0)?;
+        self.draw_skive_icon(rt, inner_x + 26.0, shell.y + 82.0, 52.0)?;
 
-        let title = if state.existing.is_some() {
-            format!("Update Brim {}", env!("CARGO_PKG_VERSION"))
-        } else {
-            format!("Install Brim {}", env!("CARGO_PKG_VERSION"))
+        let title = match &state.existing {
+            Some(ex) if ex.is_legacy_brim => format!("Upgrade to Skive {}", env!("CARGO_PKG_VERSION")),
+            Some(_) => format!("Update Skive {}", env!("CARGO_PKG_VERSION")),
+            None => format!("Install Skive {}", env!("CARGO_PKG_VERSION")),
         };
         draw_text_tnum(
             &self.dwrite,
@@ -790,12 +790,12 @@ impl D2dInstallerRenderer {
                 InstallerAction::ToggleAutostart,
             ),
             (
-                "Add brim-cli to PATH",
+                "Add skive-cli to PATH",
                 state.options.add_to_path,
                 InstallerAction::TogglePath,
             ),
             (
-                "Open Brim when finished",
+                "Open Skive when finished",
                 state.options.launch_after,
                 InstallerAction::ToggleLaunchAfter,
             ),
@@ -867,7 +867,7 @@ impl D2dInstallerRenderer {
         );
 
         let footer_y = shell.y + 360.0;
-        if state.existing.is_some() {
+        if state.existing.as_ref().is_some_and(|e| !e.is_legacy_brim) {
             let un_r = RectF::new(inner_x, footer_y, 96.0, 36.0);
             self.draw_secondary_button(
                 rt,
@@ -883,10 +883,10 @@ impl D2dInstallerRenderer {
             });
         }
 
-        let cta_lbl = if state.existing.is_some() {
-            "Update Brim"
-        } else {
-            "Install Brim"
+        let cta_lbl = match &state.existing {
+            Some(ex) if ex.is_legacy_brim => "Upgrade Skive",
+            Some(_) => "Update Skive",
+            None => "Install Skive",
         };
         let cta_r = RectF::new(shell.right() - OUTER_PAD - 136.0, footer_y, 136.0, 36.0);
         self.draw_primary_button(
@@ -939,13 +939,15 @@ impl D2dInstallerRenderer {
             .CreateSolidColorBrush(&pal.track_bg.d2d(), None)
             .map_err(|e| format!("track: {e}"))?;
 
-        self.draw_brim_icon(rt, inner_x + 26.0, shell.y + 82.0, 52.0)?;
+        self.draw_skive_icon(rt, inner_x + 26.0, shell.y + 82.0, 52.0)?;
         let title = if is_uninstall {
-            "Removing Brim".to_string()
+            "Removing Skive".to_string()
+        } else if state.existing.as_ref().is_some_and(|e| e.is_legacy_brim) {
+            format!("Upgrading to Skive {}", env!("CARGO_PKG_VERSION"))
         } else if state.existing.is_some() {
-            format!("Updating Brim {}", env!("CARGO_PKG_VERSION"))
+            format!("Updating Skive {}", env!("CARGO_PKG_VERSION"))
         } else {
-            format!("Installing Brim {}", env!("CARGO_PKG_VERSION"))
+            format!("Installing Skive {}", env!("CARGO_PKG_VERSION"))
         };
         draw_text_tnum(
             &self.dwrite,
@@ -1007,17 +1009,17 @@ impl D2dInstallerRenderer {
 
         let steps = if is_uninstall {
             [
-                "Stop running Brim process",
+                "Stop running Skive process",
                 "Remove Start Menu shortcut",
                 "Clean PATH, startup, and Apps registry",
                 "Delete application binaries",
             ]
         } else {
             [
-                "Stop running Brim process",
+                "Stop running Skive / legacy Brim",
                 "Verify SHA-256 and write binaries",
                 "Create shortcuts and update PATH",
-                "Register Brim in Windows Apps",
+                "Register Skive in Windows Apps",
             ]
         };
 
@@ -1139,10 +1141,10 @@ impl D2dInstallerRenderer {
             .CreateSolidColorBrush(&pal.hairline.d2d(), None)
             .map_err(|e| format!("hair: {e}"))?;
 
-        self.draw_brim_icon(rt, inner_x + 26.0, shell.y + 84.0, 52.0)?;
+        self.draw_skive_icon(rt, inner_x + 26.0, shell.y + 84.0, 52.0)?;
         draw_text(
             rt,
-            "Brim is installed",
+            "Skive is installed",
             &self.styles.ui_title,
             RectF::new(inner_x + 68.0, shell.y + 58.0, inner_w - 68.0, 28.0),
             &prim_br,
@@ -1175,7 +1177,7 @@ impl D2dInstallerRenderer {
         let sha_short = state
             .receipt
             .as_ref()
-            .map(|r| format_short_sha(&r.brim_sha256))
+            .map(|r| format_short_sha(&r.skive_sha256))
             .unwrap_or_else(|| "Verified".to_string());
         let badge_w = 104.0;
         let badge_r = RectF::new(card_r.right() - 16.0 - badge_w, card_r.y + 12.0, badge_w, 24.0);
@@ -1231,7 +1233,7 @@ impl D2dInstallerRenderer {
             .unwrap_or(state.options.add_to_path);
 
         let summary = [
-            ("Applications", "brim.exe, brim-cli.exe"),
+            ("Applications", "skive.exe, skive-cli.exe"),
             ("Start Menu shortcut", if shortcut_on { "Added" } else { "Skipped" }),
             ("Launch at sign-in", if login_on { "Enabled" } else { "Off" }),
             ("Command line PATH", if path_on { "Added" } else { "Skipped" }),
@@ -1280,9 +1282,9 @@ impl D2dInstallerRenderer {
             pal,
             state,
             launch_r,
-            "Launch Brim",
+            "Launch Skive",
             pal.primary_btn_bg,
-            InstallerAction::LaunchBrim,
+            InstallerAction::LaunchSkive,
         )?;
         hits.push(InstallerHit {
             rect: done_r,
@@ -1290,7 +1292,7 @@ impl D2dInstallerRenderer {
         });
         hits.push(InstallerHit {
             rect: launch_r,
-            action: InstallerAction::LaunchBrim,
+            action: InstallerAction::LaunchSkive,
         });
 
         Ok(())
@@ -1320,17 +1322,17 @@ impl D2dInstallerRenderer {
             .CreateSolidColorBrush(&pal.hairline.d2d(), None)
             .map_err(|e| format!("hair: {e}"))?;
 
-        self.draw_brim_icon(rt, inner_x + 26.0, shell.y + 84.0, 52.0)?;
+        self.draw_skive_icon(rt, inner_x + 26.0, shell.y + 84.0, 52.0)?;
         draw_text(
             rt,
-            "Uninstall Brim",
+            "Uninstall Skive",
             &self.styles.ui_title,
             RectF::new(inner_x + 68.0, shell.y + 58.0, inner_w - 68.0, 28.0),
             &prim_br,
         );
         draw_text(
             rt,
-            "Remove Brim binaries and Windows integration",
+            "Remove Skive binaries and Windows integration",
             &self.styles.ui_sub,
             RectF::new(inner_x + 68.0, shell.y + 88.0, inner_w - 68.0, 20.0),
             &sec_br,
@@ -1340,7 +1342,7 @@ impl D2dInstallerRenderer {
         draw_glass_card(rt, card_r, 14.0, pal)?;
         draw_text(
             rt,
-            "Removes brim.exe, brim-cli.exe, the Start Menu shortcut, sign-in startup, user PATH entry, and Windows Apps registration.",
+            "Removes skive.exe, skive-cli.exe, the Start Menu shortcut, sign-in startup, user PATH entry, and Windows Apps registration.",
             &self.styles.ui_wrap,
             RectF::new(card_r.x + 16.0, card_r.y + 16.0, card_r.w - 32.0, 56.0),
             &sec_br,
@@ -1434,7 +1436,7 @@ impl D2dInstallerRenderer {
             pal,
             state,
             confirm_r,
-            "Uninstall Brim",
+            "Uninstall Skive",
             pal.critical,
             InstallerAction::ConfirmUninstall,
         )?;
@@ -1471,10 +1473,10 @@ impl D2dInstallerRenderer {
             .CreateSolidColorBrush(&pal.success.d2d(), None)
             .map_err(|e| format!("succ: {e}"))?;
 
-        self.draw_brim_icon(rt, inner_x + 26.0, shell.y + 84.0, 52.0)?;
+        self.draw_skive_icon(rt, inner_x + 26.0, shell.y + 84.0, 52.0)?;
         draw_text(
             rt,
-            "Brim was removed",
+            "Skive was removed",
             &self.styles.ui_title,
             RectF::new(inner_x + 68.0, shell.y + 58.0, inner_w - 68.0, 28.0),
             &prim_br,
@@ -1551,7 +1553,7 @@ impl D2dInstallerRenderer {
             .CreateSolidColorBrush(&pal.critical.d2d(), None)
             .map_err(|e| format!("err: {e}"))?;
 
-        self.draw_brim_icon(rt, inner_x + 26.0, shell.y + 84.0, 52.0)?;
+        self.draw_skive_icon(rt, inner_x + 26.0, shell.y + 84.0, 52.0)?;
         draw_text(
             rt,
             if from_uninstall {
@@ -1798,7 +1800,7 @@ fn format_provider_scan(state: &InstallerViewState) -> (DotColor, String, String
         return (
             DotColor::Muted,
             "0 local tools found".to_string(),
-            "Configure providers in Brim".to_string(),
+            "Configure providers in Skive".to_string(),
         );
     }
     let noun = if count == 1 { "tool" } else { "tools" };
@@ -1849,7 +1851,7 @@ pub fn render_all_proofs(out_dir: &Path) -> Result<Vec<String>, String> {
     let mut renderer = D2dInstallerRenderer::new()?;
     let mut generated = Vec::new();
 
-    let demo_dir = PathBuf::from(r"C:\Users\Demo\AppData\Local\Brim\bin");
+    let demo_dir = PathBuf::from(r"C:\Users\Demo\AppData\Local\Skive\bin");
     let demo_providers = vec![
         ProviderId::Antigravity,
         ProviderId::ClaudeCode,
@@ -1893,8 +1895,8 @@ pub fn render_all_proofs(out_dir: &Path) -> Result<Vec<String>, String> {
     complete_dark.progress = 1.0;
     complete_dark.receipt = Some(InstallReceipt {
         install_dir: demo_dir,
-        brim_sha256: "8f3a12b49d704c21e0a6e39b1177c902a1d88f2390b17c5c94d2f0e819a2c21e".to_string(),
-        brim_cli_sha256: "4b19d2e800a3f92174c3b8d9f0123a6c5e7721b90123456789abcdef01234567"
+        skive_sha256: "8f3a12b49d704c21e0a6e39b1177c902a1d88f2390b17c5c94d2f0e819a2c21e".to_string(),
+        skive_cli_sha256: "4b19d2e800a3f92174c3b8d9f0123a6c5e7721b90123456789abcdef01234567"
             .to_string(),
         shortcut_created: true,
         launch_at_login: true,

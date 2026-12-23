@@ -48,17 +48,17 @@ fn find_rc_exe() -> Option<PathBuf> {
 }
 
 fn compile_windows_resources(manifest_dir: &Path, out_dir: &Path) {
-    println!("cargo:rerun-if-changed=../../assets/brand/brim.rc");
-    println!("cargo:rerun-if-changed=../../assets/brand/brim.ico");
+    println!("cargo:rerun-if-changed=../../assets/brand/skive.rc");
+    println!("cargo:rerun-if-changed=../../assets/brand/skive.ico");
 
     let brand_dir = manifest_dir
         .join("..")
         .join("..")
         .join("assets")
         .join("brand");
-    let rc_path = brand_dir.join("brim.rc");
-    let ico_path = brand_dir.join("brim.ico");
-    let res_path = out_dir.join("brim.res");
+    let rc_path = brand_dir.join("skive.rc");
+    let ico_path = brand_dir.join("skive.ico");
+    let res_path = out_dir.join("skive.res");
 
     if !rc_path.exists() || !ico_path.exists() {
         panic!(
@@ -104,7 +104,7 @@ fn deflate_compress(bytes: &[u8]) -> Vec<u8> {
 
 fn payload_search_dirs(manifest_dir: &Path) -> Vec<PathBuf> {
     let mut dirs = Vec::new();
-    if let Ok(explicit) = env::var("BRIM_INSTALLER_PAYLOAD_DIR") {
+    if let Ok(explicit) = env::var("SKIVE_INSTALLER_PAYLOAD_DIR") {
         let trimmed = explicit.trim();
         if !trimmed.is_empty() {
             dirs.push(PathBuf::from(trimmed));
@@ -116,88 +116,92 @@ fn payload_search_dirs(manifest_dir: &Path) -> Vec<PathBuf> {
             dirs.push(PathBuf::from(trimmed).join("release"));
         }
     }
-    let workspace_release = manifest_dir.join("..").join("..").join("target").join("release");
+    let workspace_release = manifest_dir
+        .join("..")
+        .join("..")
+        .join("target")
+        .join("release");
     dirs.push(workspace_release);
     dirs
 }
 
 fn find_payload_pair(search_dirs: &[PathBuf]) -> Option<(PathBuf, PathBuf)> {
     for dir in search_dirs {
-        let brim_exe = dir.join("brim.exe");
-        let brim_cli = dir.join("brim-cli.exe");
-        if brim_exe.is_file() && brim_cli.is_file() {
-            return Some((brim_exe, brim_cli));
+        let skive_exe = dir.join("skive.exe");
+        let skive_cli = dir.join("skive-cli.exe");
+        if skive_exe.is_file() && skive_cli.is_file() {
+            return Some((skive_exe, skive_cli));
         }
     }
     None
 }
 
 fn generate_payloads(manifest_dir: &Path, out_dir: &Path) {
-    println!("cargo:rerun-if-env-changed=BRIM_INSTALLER_PAYLOAD_DIR");
-    println!("cargo:rerun-if-env-changed=BRIM_REQUIRE_PAYLOAD");
+    println!("cargo:rerun-if-env-changed=SKIVE_INSTALLER_PAYLOAD_DIR");
+    println!("cargo:rerun-if-env-changed=SKIVE_REQUIRE_PAYLOAD");
     println!("cargo:rerun-if-env-changed=CARGO_TARGET_DIR");
-    println!("cargo:rerun-if-changed=../../assets/brand/brim-icon-128.png");
-    println!("cargo:rerun-if-changed=../../assets/brand/brim-mark-64.png");
+    println!("cargo:rerun-if-changed=../../assets/brand/skive-icon-128.png");
+    println!("cargo:rerun-if-changed=../../assets/brand/skive-mark-64.png");
 
     let search_dirs = payload_search_dirs(manifest_dir);
     let payload_rs_path = out_dir.join("payload.rs");
 
-    if let Some((brim_exe_path, brim_cli_path)) = find_payload_pair(&search_dirs) {
-        println!("cargo:rerun-if-changed={}", brim_exe_path.display());
-        println!("cargo:rerun-if-changed={}", brim_cli_path.display());
+    if let Some((skive_exe_path, skive_cli_path)) = find_payload_pair(&search_dirs) {
+        println!("cargo:rerun-if-changed={}", skive_exe_path.display());
+        println!("cargo:rerun-if-changed={}", skive_cli_path.display());
 
-        let brim_bytes = fs::read(&brim_exe_path)
-            .unwrap_or_else(|e| panic!("Failed to read {}: {e}", brim_exe_path.display()));
-        let cli_bytes = fs::read(&brim_cli_path)
-            .unwrap_or_else(|e| panic!("Failed to read {}: {e}", brim_cli_path.display()));
+        let skive_bytes = fs::read(&skive_exe_path)
+            .unwrap_or_else(|e| panic!("Failed to read {}: {e}", skive_exe_path.display()));
+        let cli_bytes = fs::read(&skive_cli_path)
+            .unwrap_or_else(|e| panic!("Failed to read {}: {e}", skive_cli_path.display()));
 
-        let brim_sha = sha256_hex(&brim_bytes);
+        let skive_sha = sha256_hex(&skive_bytes);
         let cli_sha = sha256_hex(&cli_bytes);
-        let brim_size = brim_bytes.len() as u64;
+        let skive_size = skive_bytes.len() as u64;
         let cli_size = cli_bytes.len() as u64;
 
-        let brim_deflate = deflate_compress(&brim_bytes);
+        let skive_deflate = deflate_compress(&skive_bytes);
         let cli_deflate = deflate_compress(&cli_bytes);
 
-        fs::write(out_dir.join("brim.exe.deflate"), &brim_deflate)
-            .expect("Failed to write brim.exe.deflate");
-        fs::write(out_dir.join("brim-cli.exe.deflate"), &cli_deflate)
-            .expect("Failed to write brim-cli.exe.deflate");
+        fs::write(out_dir.join("skive.exe.deflate"), &skive_deflate)
+            .expect("Failed to write skive.exe.deflate");
+        fs::write(out_dir.join("skive-cli.exe.deflate"), &cli_deflate)
+            .expect("Failed to write skive-cli.exe.deflate");
 
         let generated = format!(
             "pub const HAS_EMBEDDED_PAYLOAD: bool = true;\n\
-             pub const BRIM_EXE_COMPRESSED: &[u8] = include_bytes!(concat!(env!(\"OUT_DIR\"), \"/brim.exe.deflate\"));\n\
-             pub const BRIM_EXE_SHA256: &str = \"{brim_sha}\";\n\
-             pub const BRIM_EXE_SIZE: u64 = {brim_size};\n\
-             pub const BRIM_CLI_COMPRESSED: &[u8] = include_bytes!(concat!(env!(\"OUT_DIR\"), \"/brim-cli.exe.deflate\"));\n\
-             pub const BRIM_CLI_SHA256: &str = \"{cli_sha}\";\n\
-             pub const BRIM_CLI_SIZE: u64 = {cli_size};\n"
+             pub const SKIVE_EXE_COMPRESSED: &[u8] = include_bytes!(concat!(env!(\"OUT_DIR\"), \"/skive.exe.deflate\"));\n\
+             pub const SKIVE_EXE_SHA256: &str = \"{skive_sha}\";\n\
+             pub const SKIVE_EXE_SIZE: u64 = {skive_size};\n\
+             pub const SKIVE_CLI_COMPRESSED: &[u8] = include_bytes!(concat!(env!(\"OUT_DIR\"), \"/skive-cli.exe.deflate\"));\n\
+             pub const SKIVE_CLI_SHA256: &str = \"{cli_sha}\";\n\
+             pub const SKIVE_CLI_SIZE: u64 = {cli_size};\n"
         );
         fs::write(&payload_rs_path, generated).expect("Failed to write payload.rs");
     } else {
         for dir in &search_dirs {
-            println!("cargo:rerun-if-changed={}", dir.join("brim.exe").display());
-            println!("cargo:rerun-if-changed={}", dir.join("brim-cli.exe").display());
+            println!("cargo:rerun-if-changed={}", dir.join("skive.exe").display());
+            println!("cargo:rerun-if-changed={}", dir.join("skive-cli.exe").display());
         }
 
-        if env::var("BRIM_REQUIRE_PAYLOAD").as_deref() == Ok("1") {
+        if env::var("SKIVE_REQUIRE_PAYLOAD").as_deref() == Ok("1") {
             let searched: Vec<String> = search_dirs
                 .iter()
                 .map(|d| d.display().to_string())
                 .collect();
             panic!(
-                "BRIM_REQUIRE_PAYLOAD=1 is set, but brim.exe and brim-cli.exe were not found in: {}",
+                "SKIVE_REQUIRE_PAYLOAD=1 is set, but skive.exe and skive-cli.exe were not found in: {}",
                 searched.join(", ")
             );
         }
 
         let generated = "pub const HAS_EMBEDDED_PAYLOAD: bool = false;\n\
-             pub const BRIM_EXE_COMPRESSED: &[u8] = &[];\n\
-             pub const BRIM_EXE_SHA256: &str = \"\";\n\
-             pub const BRIM_EXE_SIZE: u64 = 0;\n\
-             pub const BRIM_CLI_COMPRESSED: &[u8] = &[];\n\
-             pub const BRIM_CLI_SHA256: &str = \"\";\n\
-             pub const BRIM_CLI_SIZE: u64 = 0;\n";
+             pub const SKIVE_EXE_COMPRESSED: &[u8] = &[];\n\
+             pub const SKIVE_EXE_SHA256: &str = \"\";\n\
+             pub const SKIVE_EXE_SIZE: u64 = 0;\n\
+             pub const SKIVE_CLI_COMPRESSED: &[u8] = &[];\n\
+             pub const SKIVE_CLI_SHA256: &str = \"\";\n\
+             pub const SKIVE_CLI_SIZE: u64 = 0;\n";
         fs::write(&payload_rs_path, generated).expect("Failed to write empty payload.rs");
     }
 }

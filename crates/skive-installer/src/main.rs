@@ -31,9 +31,9 @@ fn run_cli_command(cmd: cli::CliCommand) -> Result<(), String> {
                 let pct = (progress.clamp(0.0, 1.0) * 100.0).round() as u32;
                 println!("[{}/4] {pct}% {msg}", step + 1);
             })?;
-            println!("Installed Brim to {}", receipt.install_dir.display());
+            println!("Installed Skive to {}", receipt.install_dir.display());
             if opts.launch_after {
-                installer::launch_brim_binary(&receipt.install_dir)?;
+                installer::launch_skive_binary(&receipt.install_dir)?;
             }
             Ok(())
         }
@@ -42,7 +42,7 @@ fn run_cli_command(cmd: cli::CliCommand) -> Result<(), String> {
                 let pct = (progress.clamp(0.0, 1.0) * 100.0).round() as u32;
                 println!("[{}/4] {pct}% {msg}", step + 1);
             })?;
-            println!("Uninstalled Brim from {}", opts.install_dir.display());
+            println!("Uninstalled Skive from {}", opts.install_dir.display());
             Ok(())
         }
         cli::CliCommand::Gui {
@@ -63,7 +63,7 @@ fn main() {
     };
 
     if let Err(err) = run_cli_command(cmd) {
-        eprintln!("Brim Setup error: {err}");
+        eprintln!("Skive Setup error: {err}");
         std::process::exit(1);
     }
 }
@@ -78,10 +78,10 @@ mod tests {
     #[test]
     fn cli_isolated_flags_map_all_os_side_effects_off() {
         let install_cmd = cli::parse_args_from([
-            "brim-setup.exe",
+            "skive-setup.exe",
             "--silent-install",
             "--dir",
-            r"C:\Temp\BrimIsolated",
+            r"C:\Temp\SkiveIsolated",
             "--no-registry",
             "--no-shortcuts",
             "--no-autostart",
@@ -100,11 +100,11 @@ mod tests {
         assert!(!install_opts.launch_after);
 
         let uninstall_cmd = cli::parse_args_from([
-            "brim-setup.exe",
+            "skive-setup.exe",
             "--uninstall",
             "--silent",
             "--dir",
-            r"C:\Temp\BrimIsolated",
+            r"C:\Temp\SkiveIsolated",
             "--no-registry",
             "--no-shortcuts",
             "--no-autostart",
@@ -125,14 +125,14 @@ mod tests {
     #[test]
     fn cli_silent_install_and_uninstall_roundtrip_in_isolated_temp_dir() {
         let temp_root = std::env::temp_dir().join(format!(
-            "brim-setup-cli-isolated-{}",
+            "skive-setup-cli-isolated-{}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&temp_root);
         let dir_str = temp_root.join("bin").display().to_string();
 
         let install_cmd = cli::parse_args_from([
-            "brim-setup.exe",
+            "skive-setup.exe",
             "--silent-install",
             "--dir",
             &dir_str,
@@ -155,11 +155,11 @@ mod tests {
             |_, _, _| {},
         )
         .unwrap();
-        assert!(receipt.install_dir.join("brim.exe").is_file());
-        assert!(receipt.install_dir.join("brim-cli.exe").is_file());
+        assert!(receipt.install_dir.join("skive.exe").is_file());
+        assert!(receipt.install_dir.join("skive-cli.exe").is_file());
 
         let uninstall_cmd = cli::parse_args_from([
-            "brim-setup.exe",
+            "skive-setup.exe",
             "--uninstall",
             "--silent",
             "--dir",
@@ -175,8 +175,8 @@ mod tests {
         };
 
         installer::run_uninstall_with_options(&uninstall_opts, false, |_, _, _| {}).unwrap();
-        assert!(!receipt.install_dir.join("brim.exe").exists());
-        assert!(!receipt.install_dir.join("brim-cli.exe").exists());
+        assert!(!receipt.install_dir.join("skive.exe").exists());
+        assert!(!receipt.install_dir.join("skive-cli.exe").exists());
         let _ = std::fs::remove_dir_all(&temp_root);
     }
 }

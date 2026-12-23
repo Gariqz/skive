@@ -68,33 +68,33 @@ pub fn inflate_and_verify(
     Ok(out)
 }
 
-pub fn extract_brim_exe() -> Result<ExtractedPayload, String> {
+pub fn extract_skive_exe() -> Result<ExtractedPayload, String> {
     if !HAS_EMBEDDED_PAYLOAD {
         return Err(
-            "This setup binary does not contain embedded brim.exe / brim-cli.exe payloads"
+            "This setup binary does not contain embedded skive.exe / skive-cli.exe payloads"
                 .to_string(),
         );
     }
-    let bytes = inflate_and_verify(BRIM_EXE_COMPRESSED, BRIM_EXE_SHA256, BRIM_EXE_SIZE)?;
+    let bytes = inflate_and_verify(SKIVE_EXE_COMPRESSED, SKIVE_EXE_SHA256, SKIVE_EXE_SIZE)?;
     Ok(ExtractedPayload {
         bytes,
-        sha256: BRIM_EXE_SHA256.to_string(),
-        size: BRIM_EXE_SIZE,
+        sha256: SKIVE_EXE_SHA256.to_string(),
+        size: SKIVE_EXE_SIZE,
     })
 }
 
-pub fn extract_brim_cli() -> Result<ExtractedPayload, String> {
+pub fn extract_skive_cli() -> Result<ExtractedPayload, String> {
     if !HAS_EMBEDDED_PAYLOAD {
         return Err(
-            "This setup binary does not contain embedded brim.exe / brim-cli.exe payloads"
+            "This setup binary does not contain embedded skive.exe / skive-cli.exe payloads"
                 .to_string(),
         );
     }
-    let bytes = inflate_and_verify(BRIM_CLI_COMPRESSED, BRIM_CLI_SHA256, BRIM_CLI_SIZE)?;
+    let bytes = inflate_and_verify(SKIVE_CLI_COMPRESSED, SKIVE_CLI_SHA256, SKIVE_CLI_SIZE)?;
     Ok(ExtractedPayload {
         bytes,
-        sha256: BRIM_CLI_SHA256.to_string(),
-        size: BRIM_CLI_SIZE,
+        sha256: SKIVE_CLI_SHA256.to_string(),
+        size: SKIVE_CLI_SIZE,
     })
 }
 
@@ -104,7 +104,7 @@ mod tests {
 
     #[test]
     fn roundtrip_inflate_and_verify_succeeds() {
-        let raw = b"MZ-brim-binary-payload-verification-sample-0123456789abcdef".repeat(64);
+        let raw = b"MZ-skive-binary-payload-verification-sample-0123456789abcdef".repeat(64);
         let compressed = deflate_compress(&raw).unwrap();
         let expected_sha = sha256_hex(&raw);
         let inflated = inflate_and_verify(&compressed, &expected_sha, raw.len() as u64).unwrap();
@@ -113,7 +113,7 @@ mod tests {
 
     #[test]
     fn inflate_and_verify_rejects_corruption_and_mismatches() {
-        let raw = b"brim-test-payload-integrity".repeat(16);
+        let raw = b"skive-test-payload-integrity".repeat(16);
         let compressed = deflate_compress(&raw).unwrap();
         let sha = sha256_hex(&raw);
 
@@ -131,8 +131,8 @@ mod tests {
     #[test]
     fn embedded_payloads_verify_when_staged() {
         if HAS_EMBEDDED_PAYLOAD {
-            let gui = extract_brim_exe().unwrap();
-            let cli = extract_brim_cli().unwrap();
+            let gui = extract_skive_exe().unwrap();
+            let cli = extract_skive_cli().unwrap();
             assert!(!gui.bytes.is_empty());
             assert!(!cli.bytes.is_empty());
             assert_eq!(gui.bytes.len() as u64, gui.size);

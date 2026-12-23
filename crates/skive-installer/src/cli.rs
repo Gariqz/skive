@@ -16,11 +16,11 @@ pub enum CliCommand {
 }
 
 pub fn help_text() -> &'static str {
-    "Brim Setup\n\
+    "Skive Setup\n\
      Usage:\n\
-       brim-setup.exe [options]\n\n\
+       skive-setup.exe [options]\n\n\
      Options:\n\
-       --render-proof <dir>   Render installer Liquid Glass PNG proofs without OS changes\n\
+       --render-proof <dir>   Render installer UI PNG proofs without OS changes\n\
        --uninstall            Open uninstaller view (or headless with --silent)\n\
        --silent-install       Install without UI\n\
        --silent               Run --uninstall without UI\n\
@@ -29,7 +29,7 @@ pub fn help_text() -> &'static str {
        --no-autostart         Skip launch at sign-in registration\n\
        --no-path              Skip user PATH update\n\
        --no-registry          Skip Windows Apps uninstall registration\n\
-       --no-launch            Do not launch Brim after silent install\n\
+       --no-launch            Do not launch Skive after silent install\n\
        --remove-data          Remove local config and saved accounts during uninstall\n\
        -h, --help             Show this message"
 }
@@ -149,7 +149,7 @@ mod tests {
 
     #[test]
     fn parses_default_gui() {
-        let cmd = parse_args_from(["brim-setup.exe"]).unwrap();
+        let cmd = parse_args_from(["skive-setup.exe"]).unwrap();
         assert_eq!(
             cmd,
             CliCommand::Gui {
@@ -161,7 +161,7 @@ mod tests {
 
     #[test]
     fn parses_render_proof_with_and_without_dir() {
-        let cmd = parse_args_from(["brim-setup.exe", "--render-proof", "out-proofs"]).unwrap();
+        let cmd = parse_args_from(["skive-setup.exe", "--render-proof", "out-proofs"]).unwrap();
         assert_eq!(
             cmd,
             CliCommand::RenderProof {
@@ -169,7 +169,7 @@ mod tests {
             }
         );
 
-        let cmd_default = parse_args_from(["brim-setup.exe", "--render-proof"]).unwrap();
+        let cmd_default = parse_args_from(["skive-setup.exe", "--render-proof"]).unwrap();
         assert_eq!(
             cmd_default,
             CliCommand::RenderProof {
@@ -181,10 +181,10 @@ mod tests {
     #[test]
     fn parses_silent_install_flags() {
         let cmd = parse_args_from([
-            "brim-setup.exe",
+            "skive-setup.exe",
             "--silent-install",
             "--dir",
-            r"C:\Temp\BrimTest",
+            r"C:\Temp\SkiveTest",
             "--no-shortcuts",
             "--no-autostart",
             "--no-path",
@@ -196,7 +196,7 @@ mod tests {
         let CliCommand::SilentInstall(opts) = cmd else {
             panic!("expected SilentInstall");
         };
-        assert_eq!(opts.install_dir, PathBuf::from(r"C:\Temp\BrimTest"));
+        assert_eq!(opts.install_dir, PathBuf::from(r"C:\Temp\SkiveTest"));
         assert!(!opts.create_shortcut);
         assert!(!opts.launch_at_login);
         assert!(!opts.add_to_path);
@@ -206,7 +206,7 @@ mod tests {
 
     #[test]
     fn parses_uninstall_gui_and_silent() {
-        let gui = parse_args_from(["brim-setup.exe", "--uninstall"]).unwrap();
+        let gui = parse_args_from(["skive-setup.exe", "--uninstall"]).unwrap();
         assert_eq!(
             gui,
             CliCommand::Gui {
@@ -216,11 +216,11 @@ mod tests {
         );
 
         let silent = parse_args_from([
-            "brim-setup.exe",
+            "skive-setup.exe",
             "--uninstall",
             "--silent",
             "--dir",
-            r"C:\Temp\BrimTest",
+            r"C:\Temp\SkiveTest",
             "--no-registry",
             "--no-path",
             "--no-shortcuts",
@@ -230,7 +230,7 @@ mod tests {
         let CliCommand::SilentUninstall(opts) = silent else {
             panic!("expected SilentUninstall");
         };
-        assert_eq!(opts.install_dir, PathBuf::from(r"C:\Temp\BrimTest"));
+        assert_eq!(opts.install_dir, PathBuf::from(r"C:\Temp\SkiveTest"));
         assert!(!opts.remove_registry);
         assert!(!opts.remove_path);
         assert!(!opts.remove_shortcuts);
@@ -239,9 +239,9 @@ mod tests {
 
     #[test]
     fn rejects_invalid_flag_combinations() {
-        assert!(parse_args_from(["brim-setup.exe", "--dir"]).is_err());
-        assert!(parse_args_from(["brim-setup.exe", "--unknown"]).is_err());
-        assert!(parse_args_from(["brim-setup.exe", "--silent"]).is_err());
-        assert!(parse_args_from(["brim-setup.exe", "--uninstall", "--silent-install"]).is_err());
+        assert!(parse_args_from(["skive-setup.exe", "--dir"]).is_err());
+        assert!(parse_args_from(["skive-setup.exe", "--unknown"]).is_err());
+        assert!(parse_args_from(["skive-setup.exe", "--silent"]).is_err());
+        assert!(parse_args_from(["skive-setup.exe", "--uninstall", "--silent-install"]).is_err());
     }
 }

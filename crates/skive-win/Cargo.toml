@@ -1,37 +1,33 @@
 [package]
-name = "brim-win"
+name = "skive-win"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "Native Windows Direct2D Liquid Glass dynamic notch UI for Brim"
+description = "Ultra-light native Win32 zero-WARP dynamic notch UI for Skive"
+
+[features]
+default = []
+proof = []
 
 [[bin]]
-name = "brim"
+name = "skive"
 path = "src/main.rs"
 
 [dependencies]
-brim-core = { path = "../brim-core" }
+skive-core = { path = "../skive-core" }
 chrono = { version = "0.4", features = ["clock", "serde"] }
-
-[target.'cfg(windows)'.dependencies]
-windows-numerics = "0.3.1"
 
 [target.'cfg(windows)'.dependencies.windows]
 version = "0.62.2"
 features = [
     "Win32_Foundation",
-    "Win32_Graphics_Direct2D",
-    "Win32_Graphics_Direct2D_Common",
     "Win32_Graphics_DirectWrite",
     "Win32_Graphics_Dwm",
-    "Win32_Graphics_Dxgi_Common",
     "Win32_Graphics_Gdi",
-    "Win32_Graphics_Imaging",
-    "Win32_System_Com",
-    "Win32_System_Com_StructuredStorage",
     "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
     "Win32_System_Threading",
     "Win32_UI_Accessibility",
     "Win32_UI_HiDpi",

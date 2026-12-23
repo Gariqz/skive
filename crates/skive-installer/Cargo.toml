@@ -1,18 +1,18 @@
 [package]
-name = "brim-installer"
+name = "skive-installer"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "Native Windows Direct2D Liquid Glass installer and uninstaller for Brim"
+description = "Native Windows Direct2D Liquid Glass installer and uninstaller for Skive"
 
 [[bin]]
-name = "brim-setup"
+name = "skive-setup"
 path = "src/main.rs"
 
 [dependencies]
-brim-core = { path = "../brim-core" }
+skive-core = { path = "../skive-core" }
 flate2 = "1.1"
 sha2 = "0.10"
 
