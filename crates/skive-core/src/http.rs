@@ -833,9 +833,9 @@ mod platform {
             let allowed = match server_name {
                 ServerName::DnsName(dns) => is_loopback_host(dns.as_ref()),
                 ServerName::IpAddress(ip) => match ip {
-                    rustls::pki_types::IpAddr::V4(v4) => v4.octets() == [127, 0, 0, 1],
+                    rustls::pki_types::IpAddr::V4(v4) => v4.as_ref() == &[127, 0, 0, 1],
                     rustls::pki_types::IpAddr::V6(v6) => {
-                        v6.octets() == [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+                        v6.as_ref() == &[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
                     }
                 },
                 _ => false,

@@ -13,6 +13,11 @@ on:
         required: false
         default: '60'
         type: string
+      targets:
+        description: 'Optional comma-separated target slugs'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -39,14 +44,19 @@ jobs:
 
       - name: Run macOS cold-idle hardware benchmark
         run: |
-          ./benchmarks/bench-macos.sh \
-            --runs "${{ inputs.runs || '3' }}" \
-            --warmup 15 \
-            --sample "${{ inputs.sample_sec || '60' }}" \
-            --interval-ms 500 \
-            --fetch-missing \
-            --cleanup-sandbox \
+          ARGS=(
+            --runs "${{ inputs.runs || '3' }}"
+            --warmup 15
+            --sample "${{ inputs.sample_sec || '60' }}"
+            --interval-ms 500
+            --fetch-missing
+            --cleanup-sandbox
             --out benchmarks/results-macos-arm64.json
+          )
+          if [ -n "${{ inputs.targets }}" ]; then
+            ARGS+=(--targets "${{ inputs.targets }}")
+          fi
+          ./benchmarks/bench-macos.sh "${ARGS[@]}"
 
       - name: Print summary table
         if: always()
