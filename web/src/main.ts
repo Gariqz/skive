@@ -7,7 +7,9 @@ import './styles/surfaces.css';
 import './styles/landing.css';
 import './styles/docs.css';
 
+import { createLiveNotch } from './components/live-notch';
 import { mountProviderExplorer } from './components/provider-explorer';
+import { getDocsChapter } from './data/docs';
 import { createScrollEngine, type ScrollEngineController } from './motion/scroll-engine';
 import { createBenchmarksSection } from './sections/benchmarks';
 import { createCarouselSection } from './sections/carousel';
@@ -81,6 +83,15 @@ function createProviderSection(mountExplorer: (container: HTMLElement) => () => 
   };
 }
 
+const SHOWCASE_NOTCH_CAPTIONS: ReadonlyArray<string> = [
+  'Live notch · 4-bar mark',
+  'Dark deck · Zero-WARP',
+  'Light deck · Used mode',
+  'Settings · 15 providers',
+  'Resilience · 429 cache',
+  'Settings · Behavior',
+];
+
 function bootstrap(): void {
   const root = document.getElementById('app');
   if (!root) {
@@ -112,9 +123,10 @@ function bootstrap(): void {
   };
 
   const header = createHeader((target) => navigate(target));
+  const liveNotch = createLiveNotch((target) => navigate(target));
   const footer = createFooter((target) => navigate(target));
 
-  root.replaceChildren(skipLink, header.element, mainOutlet, footer.element);
+  root.replaceChildren(skipLink, header.element, liveNotch.element, mainOutlet, footer.element);
 
   const scrollToHash = (hash?: string): void => {
     if (!hash) {
@@ -161,21 +173,42 @@ function bootstrap(): void {
     const engine = createScrollEngine({
       heroSection: hero.element,
       carouselSection: carousel.element,
+      providersSection: providers.element,
+      benchmarksSection: benchmarks.element,
+      downloadSection: installers.element,
       carouselViewport: carousel.viewport,
       carouselTrack: carousel.track,
       slideCount: carousel.slideCount,
       onHeroScroll: (progress) => hero.stage.setScrollProgress(progress),
-      onCarouselProgress: (progress) => carousel.setProgress(progress),
+      onCarouselProgress: (progress) => {
+        carousel.setProgress(progress);
+        const slideIdx = Math.max(
+          0,
+          Math.min(
+            SHOWCASE_NOTCH_CAPTIONS.length - 1,
+            Math.round(progress * (carousel.slideCount - 1)),
+          ),
+        );
+        liveNotch.setShowcaseCaption(SHOWCASE_NOTCH_CAPTIONS[slideIdx]);
+      },
       onCarouselModeChange: (isPinnedDesktop) => carousel.setSnapMode(!isPinnedDesktop),
+      onSectionChange: (section) => liveNotch.setActiveSection(section),
     });
 
     scrollEngine = engine;
     carousel.bindScrollToSlide((index) => engine.scrollToSlide(index));
 
+    liveNotch.bindStage(hero.stage);
+    liveNotch.setRouteContext('landing');
+    if (!hash) {
+      liveNotch.setActiveSection('hero');
+    }
+
     activeView = 'landing';
     document.title = 'Skive — Zero-WARP native AI coding quota monitor';
 
     activeCleanup = () => {
+      liveNotch.bindStage(null);
       engine.destroy();
       hero.destroy();
       carousel.destroy();
@@ -195,11 +228,15 @@ function bootstrap(): void {
     const docsContainer = document.createElement('div');
     mainOutlet.replaceChildren(docsContainer);
 
+    liveNotch.bindStage(null);
+    liveNotch.setRouteContext('docs', getDocsChapter(slug).title);
+
     const unmountDocs = mountDocsView(docsContainer, slug, (nextSlug) => {
       const nextUrl = `/docs/${encodeURIComponent(nextSlug)}`;
       if (window.location.pathname !== nextUrl) {
         window.history.pushState(null, '', nextUrl);
       }
+      liveNotch.setRouteContext('docs', getDocsChapter(nextSlug).title);
       document.title = 'Documentation — Skive';
     });
 

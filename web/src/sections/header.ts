@@ -151,7 +151,19 @@ export function createHeader(onNavigate: (target: string) => void): HeaderHandle
     mobileMenu.append(a);
   }
 
-  inner.append(brand, nav, actions, toggleBtn);
+  const leftZone = document.createElement('div');
+  leftZone.className = 'site-header-left';
+  leftZone.append(brand, nav);
+
+  const notchLane = document.createElement('div');
+  notchLane.className = 'site-header-notch-lane';
+  notchLane.setAttribute('aria-hidden', 'true');
+
+  const rightZone = document.createElement('div');
+  rightZone.className = 'site-header-right';
+  rightZone.append(actions, toggleBtn);
+
+  inner.append(leftZone, notchLane, rightZone);
   header.append(inner, mobileMenu);
 
   const closeMenu = (): void => {

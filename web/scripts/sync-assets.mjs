@@ -9,14 +9,19 @@ const repoRoot = path.resolve(webDir, '..');
 const sourceBrandDir = path.join(repoRoot, 'assets', 'brand');
 const sourceLogosDir = path.join(repoRoot, 'assets', 'logos');
 const sourceProofsDir = path.join(repoRoot, '.github', 'readme');
+const sourceBenchmarksDir = path.join(repoRoot, 'benchmarks');
 
 const publicAssetsDir = path.join(webDir, 'public', 'assets');
 const destBrandDir = path.join(publicAssetsDir, 'brand');
 const destLogosDir = path.join(publicAssetsDir, 'logos');
 const destProofsDir = path.join(publicAssetsDir, 'proofs');
+const destBenchmarksDir = path.join(webDir, 'public', 'benchmarks');
 
 const hasParentSources =
-  existsSync(sourceBrandDir) || existsSync(sourceLogosDir) || existsSync(sourceProofsDir);
+  existsSync(sourceBrandDir) ||
+  existsSync(sourceLogosDir) ||
+  existsSync(sourceProofsDir) ||
+  existsSync(sourceBenchmarksDir);
 
 if (!hasParentSources) {
   console.log('sync-assets: parent asset sources absent, keeping committed public/assets.');
@@ -88,4 +93,11 @@ for (const name of expectedSkiveSplashes) {
 }
 copyPngDirectory(sourceProofsDir, destProofsDir);
 
-console.log(`sync-assets: synced ${copiedCount} asset files into public/assets.`);
+const methodologyPdfName = 'Skive-v0.4.0-Benchmark-Methodology.pdf';
+copyIfPresent(
+  path.join(sourceBenchmarksDir, methodologyPdfName),
+  path.join(destBenchmarksDir, methodologyPdfName),
+  true,
+);
+
+console.log(`sync-assets: synced ${copiedCount} asset files into public.`);

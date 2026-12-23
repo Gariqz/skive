@@ -4,15 +4,21 @@ import Lenis from 'lenis';
 
 gsap.registerPlugin(ScrollTrigger);
 
+export type ScrollSectionId = 'hero' | 'showcase' | 'providers' | 'benchmarks' | 'download';
+
 export interface ScrollEngineOptions {
   heroSection: HTMLElement | null;
   carouselSection: HTMLElement | null;
+  providersSection?: HTMLElement | null;
+  benchmarksSection?: HTMLElement | null;
+  downloadSection?: HTMLElement | null;
   carouselViewport: HTMLElement | null;
   carouselTrack: HTMLElement | null;
   slideCount: number;
   onHeroScroll?: (progress: number) => void;
   onCarouselProgress?: (progress: number) => void;
   onCarouselModeChange?: (isPinnedDesktop: boolean) => void;
+  onSectionChange?: (section: ScrollSectionId) => void;
 }
 
 export interface ScrollEngineController {
@@ -93,6 +99,28 @@ export function createScrollEngine(options: ScrollEngineOptions): ScrollEngineCo
             options.onHeroScroll?.(self.progress);
           },
         });
+      }
+
+      if (options.onSectionChange) {
+        const sections: Array<{ id: ScrollSectionId; el: HTMLElement | null | undefined }> = [
+          { id: 'hero', el: options.heroSection },
+          { id: 'showcase', el: options.carouselSection },
+          { id: 'providers', el: options.providersSection },
+          { id: 'benchmarks', el: options.benchmarksSection },
+          { id: 'download', el: options.downloadSection },
+        ];
+        for (const entry of sections) {
+          if (!entry.el) {
+            continue;
+          }
+          ScrollTrigger.create({
+            trigger: entry.el,
+            start: 'top 42%',
+            end: 'bottom 42%',
+            onEnter: () => options.onSectionChange?.(entry.id),
+            onEnterBack: () => options.onSectionChange?.(entry.id),
+          });
+        }
       }
 
       if (!reduced && options.heroSection) {

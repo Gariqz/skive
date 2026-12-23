@@ -489,6 +489,22 @@ export function mountDocsView(
       const body = document.createElement('p');
       body.textContent = block.text;
       callout.append(head, body);
+
+      if (block.actionHref && block.actionLabel) {
+        const actions = document.createElement('div');
+        actions.className = 'docs-os-actions';
+
+        const actionLink = document.createElement('a');
+        actionLink.className = 'pill-btn is-active';
+        actionLink.href = block.actionHref;
+        actionLink.target = '_blank';
+        actionLink.rel = 'noopener noreferrer';
+        actionLink.textContent = block.actionLabel;
+
+        actions.append(actionLink);
+        callout.append(actions);
+      }
+
       return callout;
     }
 

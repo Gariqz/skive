@@ -530,8 +530,17 @@ function createFallbackDom(
   return render;
 }
 
+export interface StageSyncState {
+  view: StageViewMode;
+  metric: StageMetricMode;
+  theme: StageThemeMode;
+}
+
 export interface SkiveStageController {
   setScrollProgress: (progress: number) => void;
+  setMetricMode: (metric: StageMetricMode) => void;
+  setThemeMode: (theme: StageThemeMode) => void;
+  onStateChange: (listener: (state: StageSyncState) => void) => () => void;
   destroy: () => void;
 }
 
@@ -562,7 +571,7 @@ export function mountSkiveStage3D(container: HTMLElement): SkiveStageController 
   const liveDot = document.createElement('span');
   liveDot.className = 'stage-live-dot';
   const hudText = document.createElement('span');
-  hudText.textContent = 'Move pointer to inspect Liquid Glass bevel';
+  hudText.textContent = 'Move pointer to inspect bevel · Try live notch above · Alt+S';
   hudLeft.append(liveDot, hudText);
 
   const hudRight = document.createElement('span');
@@ -576,18 +585,43 @@ export function mountSkiveStage3D(container: HTMLElement): SkiveStageController 
   controls.className = 'stage-controls';
   controls.setAttribute('aria-label', '3D notch preview controls');
 
+  const stateListeners = new Set<(state: StageSyncState) => void>();
+  const emitStateChange = (): void => {
+    const snapshot: StageSyncState = {
+      view: viewMode,
+      metric: metricMode,
+      theme: themeMode,
+    };
+    for (const listener of stateListeners) {
+      listener(snapshot);
+    }
+  };
+
+  interface SegmentedHandle<T extends string> {
+    element: HTMLElement;
+    setValue: (value: T) => void;
+  }
+
   const makeSegmented = <T extends string>(
     label: string,
     options: ReadonlyArray<{ id: T; text: string }>,
     initial: T,
     onChange: (value: T) => void,
-  ): HTMLElement => {
+  ): SegmentedHandle<T> => {
     const group = document.createElement('div');
     group.className = 'pill-group';
     group.setAttribute('role', 'group');
     group.setAttribute('aria-label', label);
 
     const buttons = new Map<T, HTMLButtonElement>();
+    const setValue = (value: T): void => {
+      for (const [id, targetBtn] of buttons.entries()) {
+        const active = id === value;
+        targetBtn.classList.toggle('is-active', active);
+        targetBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
+    };
+
     for (const opt of options) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -595,17 +629,13 @@ export function mountSkiveStage3D(container: HTMLElement): SkiveStageController 
       btn.textContent = opt.text;
       btn.setAttribute('aria-pressed', opt.id === initial ? 'true' : 'false');
       btn.addEventListener('click', () => {
-        for (const [id, targetBtn] of buttons.entries()) {
-          const active = id === opt.id;
-          targetBtn.classList.toggle('is-active', active);
-          targetBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
-        }
+        setValue(opt.id);
         onChange(opt.id);
       });
       buttons.set(opt.id, btn);
       group.append(btn);
     }
-    return group;
+    return { element: group, setValue };
   };
 
   const renderFallback = createFallbackDom(fallback, () => ({
@@ -937,44 +967,58 @@ export function mountSkiveStage3D(container: HTMLElement): SkiveStageController 
     hud.hidden = true;
   }
 
-  controls.append(
-    makeSegmented<StageViewMode>(
-      'Notch presentation state',
-      [
-        { id: 'collapsed', text: 'Collapsed Notch' },
-        { id: 'expanded', text: 'Expanded Deck' },
-      ],
-      viewMode,
-      (next) => {
-        viewMode = next;
-        updateTexturesAndMaterials();
-      },
-    ),
-    makeSegmented<StageMetricMode>(
-      'Quota readout mode',
-      [
-        { id: 'left', text: 'Left' },
-        { id: 'used', text: 'Used' },
-      ],
-      metricMode,
-      (next) => {
-        metricMode = next;
-        updateTexturesAndMaterials();
-      },
-    ),
-    makeSegmented<StageThemeMode>(
-      'Liquid Glass appearance',
-      [
-        { id: 'dark', text: 'Dark' },
-        { id: 'light', text: 'Light' },
-      ],
-      themeMode,
-      (next) => {
-        themeMode = next;
-        updateTexturesAndMaterials();
-      },
-    ),
+  const viewControl = makeSegmented<StageViewMode>(
+    'Notch presentation state',
+    [
+      { id: 'collapsed', text: 'Collapsed Notch' },
+      { id: 'expanded', text: 'Expanded Deck' },
+    ],
+    viewMode,
+    (next) => {
+      if (viewMode === next) {
+        return;
+      }
+      viewMode = next;
+      updateTexturesAndMaterials();
+      emitStateChange();
+    },
   );
+
+  const metricControl = makeSegmented<StageMetricMode>(
+    'Quota readout mode',
+    [
+      { id: 'left', text: 'Left' },
+      { id: 'used', text: 'Used' },
+    ],
+    metricMode,
+    (next) => {
+      if (metricMode === next) {
+        return;
+      }
+      metricMode = next;
+      updateTexturesAndMaterials();
+      emitStateChange();
+    },
+  );
+
+  const themeControl = makeSegmented<StageThemeMode>(
+    'Liquid Glass appearance',
+    [
+      { id: 'dark', text: 'Dark' },
+      { id: 'light', text: 'Light' },
+    ],
+    themeMode,
+    (next) => {
+      if (themeMode === next) {
+        return;
+      }
+      themeMode = next;
+      updateTexturesAndMaterials();
+      emitStateChange();
+    },
+  );
+
+  controls.append(viewControl.element, metricControl.element, themeControl.element);
 
   shell.append(frame, controls);
   container.replaceChildren(shell);
@@ -983,8 +1027,31 @@ export function mountSkiveStage3D(container: HTMLElement): SkiveStageController 
     setScrollProgress(progress: number): void {
       scrollProgress = Math.max(0, Math.min(1, progress));
     },
+    setMetricMode(metric: StageMetricMode): void {
+      if (metricMode === metric) {
+        return;
+      }
+      metricMode = metric;
+      metricControl.setValue(metric);
+      updateTexturesAndMaterials();
+    },
+    setThemeMode(theme: StageThemeMode): void {
+      if (themeMode === theme) {
+        return;
+      }
+      themeMode = theme;
+      themeControl.setValue(theme);
+      updateTexturesAndMaterials();
+    },
+    onStateChange(listener: (state: StageSyncState) => void): () => void {
+      stateListeners.add(listener);
+      return () => {
+        stateListeners.delete(listener);
+      };
+    },
     destroy(): void {
       destroyed = true;
+      stateListeners.clear();
       for (const cleanup of cleanups) {
         cleanup();
       }

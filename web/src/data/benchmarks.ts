@@ -751,3 +751,589 @@ export const MACOS_ECOSYSTEM_REFS: readonly MacOsEcosystemEntry[] = [
     notes: 'Published v0.86.0 macOS zip release archive.',
   },
 ];
+
+export interface MacOsBenchRun {
+  run: number;
+  samples: number;
+  wallMs: number;
+  panelState: string | null;
+  startupCpuMs: number;
+  steadyCpuMs: number;
+  idleCpuPct: number;
+  physFootprintMed: number;
+  physFootprintP95: number;
+  rssMed: number;
+  rssP95: number;
+  procsMed: number;
+  procsMax: number;
+  threadsMed: number;
+  fdsMed: number;
+}
+
+export interface MacOsBenchTarget {
+  slug: string;
+  name: string;
+  repo: string;
+  repoUrl: string;
+  version: string;
+  stack: string;
+  providersSupported: string;
+  highlight: boolean;
+  fdExact: boolean;
+  filename: string;
+  artifactUrl: string;
+  sha256: string;
+  downloadBytes: number;
+  downloadMb: number;
+  installedBytes: number;
+  installedMb: number;
+  fileCount: number;
+  totalSamples: number;
+  physFootprintMed: number;
+  physFootprintP95: number;
+  rssMed: number;
+  rssP95: number;
+  idleCpuPctMed: number;
+  idleCpuPctP95: number;
+  startupCpuMsMed: number;
+  procsMed: number;
+  procsMax: number;
+  threadsMed: number;
+  threadsMax: number;
+  fdsMed: number;
+  runs: readonly MacOsBenchRun[];
+}
+
+export const MACOS_BENCHMARK_ENV = {
+  generatedAtUtc: "2026-12-23T05:38:15Z",
+  competitorsMeasuredAtUtc: "2026-12-23T05:10:02Z",
+  skiveMeasuredAtUtc: "2026-12-23T05:38:15Z",
+  os: "macOS 26.7.3",
+  osBuild: "25G342",
+  arch: "arm64",
+  cpu: "Apple M1 (Virtual)",
+  physicalCores: 3,
+  logicalCores: 3,
+  ramGb: 7.0,
+  sessionManager: "Aqua",
+  runsPerTarget: 3,
+  warmupSeconds: 15,
+  sampleWindowSeconds: 60,
+  sampleIntervalMs: 500,
+  fdNote: "Skive rows (run 51257225216) report exact open file descriptor counts via the 2-step PROC_PIDLISTFDS buffer query (8 FDs). Peer rows (run 51251964522) were captured prior to that patch, when passing buffer=NULL returned the XNU fd table allocation hint (fd_nfiles + 20 = 45 slots); peer FD values are flagged fd_exact=false and marked with a dagger rather than compared directly against Skive open FDs.",
+  methodologyUrl: 'https://github.com/Gariqz/skive/blob/main/benchmarks/METHODOLOGY.md',
+  resultsJsonUrl: 'https://github.com/Gariqz/skive/blob/main/benchmarks/results-macos-arm64.json',
+} as const;
+
+export const MACOS_BENCHMARKS: readonly MacOsBenchTarget[] = [
+  {
+    "slug": "skive-macos-collapsed",
+    "name": "Skive (Collapsed Idle)",
+    "repo": "Gariqz/skive",
+    "repoUrl": "https://github.com/Gariqz/skive",
+    "version": "v0.4.0",
+    "stack": "SwiftUI + AppKit NSPanel + skive-cli",
+    "providersSupported": "15",
+    "highlight": true,
+    "fdExact": true,
+    "filename": "Skive-macOS-local.zip",
+    "artifactUrl": "https://github.com/Gariqz/skive/releases/tag/v0.4.0",
+    "sha256": "fcf3bb2ad819443596cabac9574755d7ae469514717e12dc453d6269b3531f2b",
+    "downloadBytes": 1910214,
+    "downloadMb": 1.82,
+    "installedBytes": 4511206,
+    "installedMb": 4.3,
+    "fileCount": 21,
+    "totalSamples": 299,
+    "physFootprintMed": 14.346,
+    "physFootprintP95": 14.83,
+    "rssMed": 47.109,
+    "rssP95": 48.625,
+    "idleCpuPctMed": 0.005,
+    "idleCpuPctP95": 0.005,
+    "startupCpuMsMed": 522.724,
+    "procsMed": 1.0,
+    "procsMax": 1,
+    "threadsMed": 4.0,
+    "threadsMax": 5,
+    "fdsMed": 8.0,
+    "runs": [
+      {
+        "run": 1,
+        "samples": 103,
+        "wallMs": 60266.8,
+        "panelState": "collapsed",
+        "startupCpuMs": 450.57,
+        "steadyCpuMs": 9.66,
+        "idleCpuPct": 0.0053,
+        "physFootprintMed": 14.814,
+        "physFootprintP95": 14.845,
+        "rssMed": 48.547,
+        "rssP95": 48.641,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 4,
+        "fdsMed": 8
+      },
+      {
+        "run": 2,
+        "samples": 102,
+        "wallMs": 60085.3,
+        "panelState": "collapsed",
+        "startupCpuMs": 522.72,
+        "steadyCpuMs": 7.74,
+        "idleCpuPct": 0.0043,
+        "physFootprintMed": 14.33,
+        "physFootprintP95": 14.361,
+        "rssMed": 47.156,
+        "rssP95": 47.219,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 4,
+        "fdsMed": 8
+      },
+      {
+        "run": 3,
+        "samples": 94,
+        "wallMs": 60390.3,
+        "panelState": "collapsed",
+        "startupCpuMs": 633.79,
+        "steadyCpuMs": 9.06,
+        "idleCpuPct": 0.005,
+        "physFootprintMed": 14.299,
+        "physFootprintP95": 14.408,
+        "rssMed": 44.391,
+        "rssP95": 44.531,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 4,
+        "fdsMed": 8
+      }
+    ]
+  },
+  {
+    "slug": "skive-macos-expanded",
+    "name": "Skive (Expanded Active)",
+    "repo": "Gariqz/skive",
+    "repoUrl": "https://github.com/Gariqz/skive",
+    "version": "v0.4.0",
+    "stack": "SwiftUI + AppKit NSPanel + skive-cli",
+    "providersSupported": "15",
+    "highlight": true,
+    "fdExact": true,
+    "filename": "Skive-macOS-local.zip",
+    "artifactUrl": "https://github.com/Gariqz/skive/releases/tag/v0.4.0",
+    "sha256": "fcf3bb2ad819443596cabac9574755d7ae469514717e12dc453d6269b3531f2b",
+    "downloadBytes": 1910214,
+    "downloadMb": 1.82,
+    "installedBytes": 4511206,
+    "installedMb": 4.3,
+    "fileCount": 21,
+    "totalSamples": 289,
+    "physFootprintMed": 21.268,
+    "physFootprintP95": 21.33,
+    "rssMed": 63.281,
+    "rssP95": 63.344,
+    "idleCpuPctMed": 0.035,
+    "idleCpuPctP95": 0.037,
+    "startupCpuMsMed": 762.103,
+    "procsMed": 1.0,
+    "procsMax": 1,
+    "threadsMed": 5.0,
+    "threadsMax": 5,
+    "fdsMed": 8.0,
+    "runs": [
+      {
+        "run": 1,
+        "samples": 96,
+        "wallMs": 60561.1,
+        "panelState": "expanded",
+        "startupCpuMs": 807.91,
+        "steadyCpuMs": 67.87,
+        "idleCpuPct": 0.0374,
+        "physFootprintMed": 21.299,
+        "physFootprintP95": 21.33,
+        "rssMed": 63.344,
+        "rssP95": 63.359,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 5,
+        "fdsMed": 8
+      },
+      {
+        "run": 2,
+        "samples": 97,
+        "wallMs": 60540.4,
+        "panelState": "expanded",
+        "startupCpuMs": 620.37,
+        "steadyCpuMs": 63.99,
+        "idleCpuPct": 0.0352,
+        "physFootprintMed": 21.158,
+        "physFootprintP95": 21.205,
+        "rssMed": 63.125,
+        "rssP95": 63.234,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 4,
+        "fdsMed": 8
+      },
+      {
+        "run": 3,
+        "samples": 96,
+        "wallMs": 60145.7,
+        "panelState": "expanded",
+        "startupCpuMs": 762.1,
+        "steadyCpuMs": 29.14,
+        "idleCpuPct": 0.0161,
+        "physFootprintMed": 21.268,
+        "physFootprintP95": 21.299,
+        "rssMed": 63.281,
+        "rssP95": 63.312,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 5,
+        "fdsMed": 8
+      }
+    ]
+  },
+  {
+    "slug": "ai-usage-menubar",
+    "name": "AI Usage Menubar",
+    "repo": "burakgon/ai-usage-menubar",
+    "repoUrl": "https://github.com/burakgon/ai-usage-menubar",
+    "version": "v0.7.0",
+    "stack": "SwiftUI + AppKit + Sparkle",
+    "providersSupported": "Multi-provider",
+    "highlight": false,
+    "fdExact": false,
+    "filename": "AI-Usage.dmg",
+    "artifactUrl": "https://github.com/burakgon/ai-usage-menubar/releases/download/v0.7.0/AI-Usage.dmg",
+    "sha256": "69e2e6c8ff37ce56d44652b802badf75e192b7c2286d8355b53f13eb4b3feb45",
+    "downloadBytes": 4877668,
+    "downloadMb": 4.65,
+    "installedBytes": 12947825,
+    "installedMb": 12.35,
+    "fileCount": 62,
+    "totalSamples": 304,
+    "physFootprintMed": 15.189,
+    "physFootprintP95": 34.94,
+    "rssMed": 75.703,
+    "rssP95": 98.484,
+    "idleCpuPctMed": 0.005,
+    "idleCpuPctP95": 0.009,
+    "startupCpuMsMed": 611.616,
+    "procsMed": 1.0,
+    "procsMax": 1,
+    "threadsMed": 3.0,
+    "threadsMax": 5,
+    "fdsMed": 45.0,
+    "runs": [
+      {
+        "run": 1,
+        "samples": 101,
+        "wallMs": 60342.4,
+        "panelState": null,
+        "startupCpuMs": 1360.5,
+        "steadyCpuMs": 9.66,
+        "idleCpuPct": 0.0053,
+        "physFootprintMed": 34.893,
+        "physFootprintP95": 34.971,
+        "rssMed": 98.422,
+        "rssP95": 98.516,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 4,
+        "fdsMed": 45
+      },
+      {
+        "run": 2,
+        "samples": 103,
+        "wallMs": 60098.7,
+        "panelState": null,
+        "startupCpuMs": 450.5,
+        "steadyCpuMs": 2.82,
+        "idleCpuPct": 0.0016,
+        "physFootprintMed": 15.189,
+        "physFootprintP95": 15.189,
+        "rssMed": 75.672,
+        "rssP95": 75.703,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 3,
+        "fdsMed": 45
+      },
+      {
+        "run": 3,
+        "samples": 100,
+        "wallMs": 60157.0,
+        "panelState": null,
+        "startupCpuMs": 611.62,
+        "steadyCpuMs": 16.87,
+        "idleCpuPct": 0.0093,
+        "physFootprintMed": 15.127,
+        "physFootprintP95": 15.268,
+        "rssMed": 75.672,
+        "rssP95": 75.75,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 3,
+        "fdsMed": 45
+      }
+    ]
+  },
+  {
+    "slug": "openusage",
+    "name": "OpenUsage",
+    "repo": "robinebers/openusage",
+    "repoUrl": "https://github.com/robinebers/openusage",
+    "version": "v0.8.2",
+    "stack": "SwiftUI + AppKit + Sparkle",
+    "providersSupported": "Multi-provider",
+    "highlight": false,
+    "fdExact": false,
+    "filename": "OpenUsage-0.8.2.dmg",
+    "artifactUrl": "https://github.com/robinebers/openusage/releases/download/v0.8.2/OpenUsage-0.8.2.dmg",
+    "sha256": "8992f3033bd542b5554898d9eae02b31e40bdc72c59cd093a885df2b41f1e3d6",
+    "downloadBytes": 20848173,
+    "downloadMb": 19.88,
+    "installedBytes": 57518688,
+    "installedMb": 54.85,
+    "fileCount": 125,
+    "totalSamples": 286,
+    "physFootprintMed": 20.987,
+    "physFootprintP95": 23.799,
+    "rssMed": 103.578,
+    "rssP95": 106.859,
+    "idleCpuPctMed": 0.003,
+    "idleCpuPctP95": 0.01,
+    "startupCpuMsMed": 514.003,
+    "procsMed": 1.0,
+    "procsMax": 1,
+    "threadsMed": 5.0,
+    "threadsMax": 7,
+    "fdsMed": 45.0,
+    "runs": [
+      {
+        "run": 1,
+        "samples": 97,
+        "wallMs": 60259.0,
+        "panelState": null,
+        "startupCpuMs": 522.9,
+        "steadyCpuMs": 5.3,
+        "idleCpuPct": 0.0029,
+        "physFootprintMed": 23.799,
+        "physFootprintP95": 23.815,
+        "rssMed": 106.859,
+        "rssP95": 106.875,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 5,
+        "fdsMed": 45
+      },
+      {
+        "run": 2,
+        "samples": 95,
+        "wallMs": 60647.4,
+        "panelState": null,
+        "startupCpuMs": 434.0,
+        "steadyCpuMs": 19.57,
+        "idleCpuPct": 0.0108,
+        "physFootprintMed": 20.955,
+        "physFootprintP95": 21.002,
+        "rssMed": 103.516,
+        "rssP95": 103.578,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 4,
+        "fdsMed": 45
+      },
+      {
+        "run": 3,
+        "samples": 94,
+        "wallMs": 60269.3,
+        "panelState": null,
+        "startupCpuMs": 514.0,
+        "steadyCpuMs": 6.02,
+        "idleCpuPct": 0.0033,
+        "physFootprintMed": 20.987,
+        "physFootprintP95": 21.018,
+        "rssMed": 103.578,
+        "rssP95": 103.594,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 4,
+        "fdsMed": 45
+      }
+    ]
+  },
+  {
+    "slug": "claude-usage-tracker",
+    "name": "Claude Usage Tracker",
+    "repo": "hamed-elfayome/Claude-Usage-Tracker",
+    "repoUrl": "https://github.com/hamed-elfayome/Claude-Usage-Tracker",
+    "version": "v3.5.0",
+    "stack": "SwiftUI + AppKit + Sparkle",
+    "providersSupported": "1 (Claude)",
+    "highlight": false,
+    "fdExact": false,
+    "filename": "Claude-Usage.zip",
+    "artifactUrl": "https://github.com/hamed-elfayome/Claude-Usage-Tracker/releases/download/v3.5.0/Claude-Usage.zip",
+    "sha256": "14ce3e84d7bf0133c934cc82ae781d8df6b4a49cbec487646391c08a7d40ed5c",
+    "downloadBytes": 11241797,
+    "downloadMb": 10.72,
+    "installedBytes": 47803327,
+    "installedMb": 45.59,
+    "fileCount": 98,
+    "totalSamples": 285,
+    "physFootprintMed": 23.049,
+    "physFootprintP95": 23.815,
+    "rssMed": 89.531,
+    "rssP95": 91.328,
+    "idleCpuPctMed": 0.025,
+    "idleCpuPctP95": 0.035,
+    "startupCpuMsMed": 676.168,
+    "procsMed": 1.0,
+    "procsMax": 1,
+    "threadsMed": 4.0,
+    "threadsMax": 6,
+    "fdsMed": 45.0,
+    "runs": [
+      {
+        "run": 1,
+        "samples": 96,
+        "wallMs": 60524.9,
+        "panelState": null,
+        "startupCpuMs": 676.17,
+        "steadyCpuMs": 44.94,
+        "idleCpuPct": 0.0247,
+        "physFootprintMed": 23.799,
+        "physFootprintP95": 23.815,
+        "rssMed": 91.312,
+        "rssP95": 91.344,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 4,
+        "fdsMed": 45
+      },
+      {
+        "run": 2,
+        "samples": 94,
+        "wallMs": 60324.5,
+        "panelState": null,
+        "startupCpuMs": 659.22,
+        "steadyCpuMs": 66.37,
+        "idleCpuPct": 0.0367,
+        "physFootprintMed": 23.049,
+        "physFootprintP95": 23.221,
+        "rssMed": 89.531,
+        "rssP95": 89.562,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 4,
+        "fdsMed": 45
+      },
+      {
+        "run": 3,
+        "samples": 95,
+        "wallMs": 60184.1,
+        "panelState": null,
+        "startupCpuMs": 880.02,
+        "steadyCpuMs": 43.91,
+        "idleCpuPct": 0.0243,
+        "physFootprintMed": 22.705,
+        "physFootprintP95": 22.721,
+        "rssMed": 89.016,
+        "rssP95": 89.031,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 4,
+        "fdsMed": 45
+      }
+    ]
+  },
+  {
+    "slug": "codexbar-macos",
+    "name": "CodexBar",
+    "repo": "steipete/CodexBar",
+    "repoUrl": "https://github.com/steipete/CodexBar",
+    "version": "v0.88.1",
+    "stack": "SwiftUI + AppKit + Sparkle",
+    "providersSupported": "Multi-provider",
+    "highlight": false,
+    "fdExact": false,
+    "filename": "CodexBar-macos-universal-0.88.1.zip",
+    "artifactUrl": "https://github.com/steipete/CodexBar/releases/download/v0.88.1/CodexBar-macos-universal-0.88.1.zip",
+    "sha256": "7a9db5258f910e0b0be10cf979e13342a8acad5243c857cdf6756ebe3f2b18cc",
+    "downloadBytes": 88634708,
+    "downloadMb": 84.53,
+    "installedBytes": 212651861,
+    "installedMb": 202.8,
+    "fileCount": 1106,
+    "totalSamples": 286,
+    "physFootprintMed": 23.83,
+    "physFootprintP95": 26.58,
+    "rssMed": 101.078,
+    "rssP95": 102.043,
+    "idleCpuPctMed": 0.005,
+    "idleCpuPctP95": 0.007,
+    "startupCpuMsMed": 805.414,
+    "procsMed": 1.0,
+    "procsMax": 1,
+    "threadsMed": 3.0,
+    "threadsMax": 5,
+    "fdsMed": 45.0,
+    "runs": [
+      {
+        "run": 1,
+        "samples": 96,
+        "wallMs": 60483.0,
+        "panelState": null,
+        "startupCpuMs": 1160.78,
+        "steadyCpuMs": 7.67,
+        "idleCpuPct": 0.0042,
+        "physFootprintMed": 26.565,
+        "physFootprintP95": 26.58,
+        "rssMed": 102.016,
+        "rssP95": 102.094,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 3,
+        "fdsMed": 45
+      },
+      {
+        "run": 2,
+        "samples": 94,
+        "wallMs": 60029.4,
+        "panelState": null,
+        "startupCpuMs": 805.41,
+        "steadyCpuMs": 13.78,
+        "idleCpuPct": 0.0077,
+        "physFootprintMed": 23.783,
+        "physFootprintP95": 23.799,
+        "rssMed": 101.016,
+        "rssP95": 101.031,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 3,
+        "fdsMed": 45
+      },
+      {
+        "run": 3,
+        "samples": 96,
+        "wallMs": 60198.7,
+        "panelState": null,
+        "startupCpuMs": 662.6,
+        "steadyCpuMs": 8.32,
+        "idleCpuPct": 0.0046,
+        "physFootprintMed": 23.83,
+        "physFootprintP95": 23.846,
+        "rssMed": 101.078,
+        "rssP95": 101.094,
+        "procsMed": 1,
+        "procsMax": 1,
+        "threadsMed": 3,
+        "fdsMed": 45
+      }
+    ]
+  }
+];

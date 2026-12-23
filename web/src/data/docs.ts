@@ -42,7 +42,14 @@ export interface DocsFaqItem {
 export type DocsBlock =
   | { type: 'paragraph'; text: string }
   | { type: 'list'; ordered?: boolean; items: string[] }
-  | { type: 'callout'; tone: 'info' | 'security' | 'warning'; title: string; text: string }
+  | {
+      type: 'callout';
+      tone: 'info' | 'security' | 'warning';
+      title: string;
+      text: string;
+      actionLabel?: string;
+      actionHref?: string;
+    }
   | { type: 'os-tabs'; tabs: DocsOsTab[] }
   | { type: 'code-tabs'; tabs: DocsCodeTab[] }
   | { type: 'provider-ref' }
@@ -259,6 +266,31 @@ export const DOCS_CHAPTERS: DocsChapter[] = [
               'Transient 5xx or timeout: Preserves last-known-good windows under FreshnessState::Stale { reason }.',
               'Auth rejection (401 / 403 / revoked): Deletes last_good and cooldown timers immediately so revoked sessions never render stale figures.',
             ],
+          },
+        ],
+      },
+      {
+        id: 'benchmark-methodology',
+        title: 'Benchmark methodology & technical report',
+        blocks: [
+          {
+            type: 'paragraph',
+            text: 'Windows and macOS kernel memory models differ, so each platform is benchmarked and reported separately with no cross-OS extrapolation.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Windows x64 (benchmarks/bench-windows.ps1): 3 x 60 s unauthenticated cold-idle runs at 500 ms intervals (15 s warmup), tracking the recursive Win32 process tree for WorkingSetPrivate, PrivateBytes, threads, handles, startup CPU, and idle CPU.',
+              'macOS Apple Silicon (benchmarks/bench-macos.sh): Same 3 x 60 s cold-idle protocol using libproc and Mach counters — proc_pid_rusage(RUSAGE_INFO_V2) for ri_phys_footprint and ri_resident_size, mach_timebase_info CPU deltas, PROC_PIDTASKINFO threads, and PROC_PIDLISTFDS open file descriptors.',
+            ],
+          },
+          {
+            type: 'callout',
+            tone: 'info',
+            title: 'Technical Report (PDF) · SKV-TR-2026-04',
+            text: 'US Letter · Monochrome Times New Roman. Documents test rig specs, sandbox isolation, recursive process-tree accounting, metric formulas, baseline merge provenance, and local reproduction commands.',
+            actionLabel: 'Download PDF report',
+            actionHref: '/benchmarks/Skive-v0.4.0-Benchmark-Methodology.pdf',
           },
         ],
       },
@@ -654,7 +686,7 @@ export function getChapterSearchText(chapter: DocsChapter): string {
       } else if (block.type === 'list') {
         parts.push(...block.items);
       } else if (block.type === 'callout') {
-        parts.push(block.title, block.text);
+        parts.push(block.title, block.text, block.actionLabel ?? '');
       } else if (block.type === 'os-tabs') {
         for (const tab of block.tabs) {
           parts.push(tab.label);

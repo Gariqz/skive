@@ -1,7 +1,9 @@
 import {
   BENCHMARK_ENV,
-  MACOS_ECOSYSTEM_REFS,
+  MACOS_BENCHMARK_ENV,
+  MACOS_BENCHMARKS,
   WINDOWS_BENCHMARKS,
+  type MacOsBenchTarget,
   type WindowsBenchTarget,
 } from '../data/benchmarks';
 
@@ -12,6 +14,74 @@ type WindowsMetricId =
   | 'footprint'
   | 'idle_cpu'
   | 'procs_threads';
+type MacOsMetricId =
+  | 'phys_fp'
+  | 'rss'
+  | 'footprint'
+  | 'idle_cpu'
+  | 'procs_threads';
+
+interface MacOsMetricSpec {
+  id: MacOsMetricId;
+  label: string;
+  description: string;
+  getBarValue: (target: MacOsBenchTarget) => number;
+  formatPrimary: (target: MacOsBenchTarget) => string;
+  formatSecondary: (target: MacOsBenchTarget) => string;
+}
+
+const MACOS_METRICS: readonly MacOsMetricSpec[] = [
+  {
+    id: 'phys_fp',
+    label: 'Physical Footprint (MB)',
+    description:
+      'Median Darwin ri_phys_footprint (Activity Monitor Memory metric) across three 60-second runs.',
+    getBarValue: (t) => t.physFootprintMed,
+    formatPrimary: (t) => `${t.physFootprintMed.toFixed(2)} MB`,
+    formatSecondary: (t) =>
+      `P95 ${t.physFootprintP95.toFixed(2)} MB · ${t.procsMed} ${t.procsMed === 1 ? 'proc' : 'procs'}`,
+  },
+  {
+    id: 'rss',
+    label: 'Resident RSS (MB)',
+    description: 'Median ri_resident_size across the full recursive Mach process tree.',
+    getBarValue: (t) => t.rssMed,
+    formatPrimary: (t) => `${t.rssMed.toFixed(1)} MB`,
+    formatSecondary: (t) =>
+      `P95 ${t.rssP95.toFixed(1)} MB · Phys FP ${t.physFootprintMed.toFixed(2)} MB`,
+  },
+  {
+    id: 'footprint',
+    label: 'On-Disk Bundle (MB)',
+    description: 'Extracted .app bundle footprint on disk alongside compressed archive size.',
+    getBarValue: (t) => t.installedMb,
+    formatPrimary: (t) => `${t.installedMb.toFixed(2)} MB`,
+    formatSecondary: (t) =>
+      `${t.downloadMb.toFixed(2)} MB archive · ${t.fileCount} ${t.fileCount === 1 ? 'file' : 'files'}`,
+  },
+  {
+    id: 'idle_cpu',
+    label: 'Idle CPU (60s)',
+    description:
+      'Median normalized CPU utilization from Mach user + system ticks during settled 60-second idle windows.',
+    getBarValue: (t) => t.idleCpuPctMed,
+    formatPrimary: (t) => `${t.idleCpuPctMed.toFixed(3)}%`,
+    formatSecondary: (t) =>
+      `Startup ${Math.round(t.startupCpuMsMed)} ms CPU · P95 ${t.idleCpuPctP95.toFixed(3)}%`,
+  },
+  {
+    id: 'procs_threads',
+    label: 'Process & Thread Count',
+    description: 'Median active Mach threads (bar scale) and process count across the app tree.',
+    getBarValue: (t) => t.threadsMed,
+    formatPrimary: (t) =>
+      `${t.procsMed} ${t.procsMed === 1 ? 'proc' : 'procs'} · ${t.threadsMed} thr`,
+    formatSecondary: (t) =>
+      t.fdExact
+        ? `Max ${t.threadsMax} thr · ${t.fdsMed} open FDs`
+        : `Max ${t.threadsMax} thr · ${t.fdsMed}† FD hint`,
+  },
+];
 
 interface MetricSpec {
   id: WindowsMetricId;
@@ -198,12 +268,12 @@ export function createBenchmarksSection(): BenchmarksSectionHandle {
   const h2 = document.createElement('h2');
   h2.id = 'benchmarks-heading';
   h2.className = 'section-title';
-  h2.textContent = 'Measured on Windows 11';
+  h2.textContent = 'Measured on Windows 11 and macOS';
 
   const lead = document.createElement('p');
   lead.className = 'section-lead';
   lead.textContent =
-    'Three 60-second runs per app across full process trees in isolated profiles on an AMD Ryzen 7 9700X.';
+    'Three 60-second cold-idle runs per app across full process trees: Ryzen 7 9700X (Windows 11) and Apple M1 Virtual (macOS 26.7.3).';
 
   headCopy.append(h2, lead);
 
@@ -215,7 +285,7 @@ export function createBenchmarksSection(): BenchmarksSectionHandle {
   const scopeButtons = new Map<BenchScope, HTMLButtonElement>();
   const scopeOptions: ReadonlyArray<{ id: BenchScope; label: string }> = [
     { id: 'windows', label: 'Windows x64 Telemetry' },
-    { id: 'macos', label: 'macOS Ecosystem Reference' },
+    { id: 'macos', label: 'macOS Apple Silicon' },
   ];
 
   for (const option of scopeOptions) {
@@ -614,7 +684,38 @@ export function createBenchmarksSection(): BenchmarksSectionHandle {
 
   windowsView.append(windowsPanel, disclosure);
 
-  // macOS Ecosystem Reference View
+  // Technical Report PDF download bar
+  const reportBar = document.createElement('div');
+  reportBar.className = 'bench-report-bar';
+
+  const reportCopy = document.createElement('div');
+  reportCopy.className = 'bench-report-copy';
+
+  const reportTitle = document.createElement('span');
+  reportTitle.className = 'bench-report-title';
+  reportTitle.textContent = 'Technical Report · SKV-TR-2026-04';
+
+  const reportMeta = document.createElement('span');
+  reportMeta.className = 'bench-report-meta';
+  reportMeta.textContent = '15 pages · 273 KB · US Letter · Monochrome Times New Roman · Windows + macOS raw data';
+
+  reportCopy.append(reportTitle, reportMeta);
+
+  const reportBtn = document.createElement('a');
+  reportBtn.className = 'bench-report-btn';
+  reportBtn.href = '/benchmarks/Skive-v0.4.0-Benchmark-Methodology.pdf';
+  reportBtn.target = '_blank';
+  reportBtn.rel = 'noopener noreferrer';
+  reportBtn.append(
+    Object.assign(document.createElement('span'), { textContent: 'Download PDF Report' }),
+    createSvgIcon('external'),
+  );
+
+  reportBar.append(reportCopy, reportBtn);
+
+  // macOS Apple Silicon Empirical Telemetry View
+  let activeMacMetricId: MacOsMetricId = 'phys_fp';
+
   const macosView = document.createElement('div');
   macosView.className = 'bench-view';
   macosView.hidden = true;
@@ -623,16 +724,16 @@ export function createBenchmarksSection(): BenchmarksSectionHandle {
   macosNote.className = 'glass-card bench-macos-note';
 
   const noteTitle = document.createElement('h3');
-  noteTitle.textContent = 'Native SwiftUI and AppKit NSPanel on macOS';
+  noteTitle.textContent = 'Measured natively on macOS 26.7.3 (arm64)';
 
   const noteBody = document.createElement('p');
   noteBody.textContent =
-    'Skive on macOS pairs a non-activating AppKit NSPanel shell (SkiveMac) with the headless Rust skive-cli binary, with no embedded WebView2 or Electron runtime. Collapsing the deck releases its SwiftUI view hierarchy so idle background footprint remains minimal.';
+    'All six macOS targets were sampled via libproc proc_pid_rusage(RUSAGE_INFO_V2) on an Apple M1 (Virtual) runner with an active Aqua session. Primary memory uses ri_phys_footprint (Activity Monitor Memory metric).';
 
   const noteScope = document.createElement('p');
   noteScope.className = 'bench-macos-scope';
   noteScope.textContent =
-    'Runtime process-tree telemetry was recorded strictly on Windows 11 x64. This reference lists published official macOS release sizes without extrapolating Windows runtime metrics.';
+    'Kernel memory accounting differs between Windows (WorkingSetPrivate) and Darwin (ri_phys_footprint); metrics are never extrapolated across operating systems.';
 
   macosNote.append(noteTitle, noteBody, noteScope);
 
@@ -641,31 +742,89 @@ export function createBenchmarksSection(): BenchmarksSectionHandle {
 
   const macosToolbar = document.createElement('div');
   macosToolbar.className = 'bench-panel-toolbar';
+
+  const macMetricGroup = document.createElement('div');
+  macMetricGroup.className = 'pill-group bench-metric-pills';
+  macMetricGroup.setAttribute('role', 'group');
+  macMetricGroup.setAttribute('aria-label', 'Select macOS benchmark metric');
+
+  const macMetricButtons = new Map<MacOsMetricId, HTMLButtonElement>();
+  const macMetricDesc = document.createElement('p');
+  macMetricDesc.className = 'bench-metric-desc';
+
+  const macRowHandles = new Map<
+    string,
+    {
+      target: MacOsBenchTarget;
+      fill: HTMLDivElement;
+      primaryFig: HTMLSpanElement;
+      secondaryFig: HTMLSpanElement;
+    }
+  >();
+
+  const renderMacMetric = (): void => {
+    const metric =
+      MACOS_METRICS.find((m) => m.id === activeMacMetricId) ?? MACOS_METRICS[0];
+
+    for (const [id, btn] of macMetricButtons.entries()) {
+      const active = id === metric.id;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+
+    macMetricDesc.textContent = metric.description;
+
+    const maxVal = Math.max(
+      ...MACOS_BENCHMARKS.map((target) => metric.getBarValue(target)),
+      0.0001,
+    );
+
+    for (const handle of macRowHandles.values()) {
+      const val = metric.getBarValue(handle.target);
+      const pct = val <= 0 ? 0 : Math.max(2, Math.min(100, (val / maxVal) * 100));
+      handle.fill.style.width = `${pct.toFixed(2)}%`;
+      handle.primaryFig.textContent = metric.formatPrimary(handle.target);
+      handle.secondaryFig.textContent = metric.formatSecondary(handle.target);
+    }
+  };
+
+  for (const metric of MACOS_METRICS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pill-btn';
+    btn.textContent = metric.label;
+    const isSelected = metric.id === activeMacMetricId;
+    btn.classList.toggle('is-active', isSelected);
+    btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+
+    registerListener(btn, 'click', () => {
+      if (activeMacMetricId === metric.id) {
+        return;
+      }
+      activeMacMetricId = metric.id;
+      renderMacMetric();
+    });
+
+    macMetricButtons.set(metric.id, btn);
+    macMetricGroup.append(btn);
+  }
+
   const macosToolbarContext = document.createElement('div');
   macosToolbarContext.className = 'bench-metric-context';
-  const macosToolbarLabel = document.createElement('p');
-  macosToolbarLabel.className = 'bench-metric-desc';
-  macosToolbarLabel.textContent =
-    'Published official macOS release archive sizes from GitHub Releases alongside Skive macOS architecture.';
   const macosToolbarUnit = document.createElement('span');
   macosToolbarUnit.className = 'bench-metric-scale tnum';
-  macosToolbarUnit.textContent = '5 macOS menu bar tools';
-  macosToolbarContext.append(macosToolbarLabel, macosToolbarUnit);
-  macosToolbar.append(macosToolbarContext);
+  macosToolbarUnit.textContent = `${MACOS_BENCHMARK_ENV.runsPerTarget} x ${MACOS_BENCHMARK_ENV.sampleWindowSeconds} s · ${MACOS_BENCHMARK_ENV.sampleIntervalMs} ms interval`;
+  macosToolbarContext.append(macMetricDesc, macosToolbarUnit);
+  macosToolbar.append(macMetricGroup, macosToolbarContext);
 
   const macosList = document.createElement('div');
   macosList.className = 'bench-chart';
   macosList.setAttribute('role', 'list');
-  macosList.setAttribute('aria-label', 'macOS ecosystem release reference');
+  macosList.setAttribute('aria-label', 'macOS Apple Silicon telemetry comparison');
 
-  const maxMacMb = Math.max(
-    ...MACOS_ECOSYSTEM_REFS.map((entry) => entry.releaseMb ?? 0),
-    1,
-  );
-
-  for (const entry of MACOS_ECOSYSTEM_REFS) {
+  for (const target of MACOS_BENCHMARKS) {
     const row = document.createElement('div');
-    row.className = entry.highlight ? 'bench-row is-highlight' : 'bench-row';
+    row.className = target.highlight ? 'bench-row is-highlight' : 'bench-row';
     row.setAttribute('role', 'listitem');
 
     const meta = document.createElement('div');
@@ -676,14 +835,14 @@ export function createBenchmarksSection(): BenchmarksSectionHandle {
 
     const nameLink = document.createElement('a');
     nameLink.className = 'bench-app-name';
-    nameLink.href = entry.repoUrl;
+    nameLink.href = target.repoUrl;
     nameLink.target = '_blank';
     nameLink.rel = 'noopener noreferrer';
-    nameLink.textContent = entry.name;
+    nameLink.textContent = target.name;
 
     const ver = document.createElement('span');
     ver.className = 'bench-version tnum';
-    ver.textContent = entry.version;
+    ver.textContent = target.version;
 
     rowHead.append(nameLink, ver);
 
@@ -692,11 +851,11 @@ export function createBenchmarksSection(): BenchmarksSectionHandle {
 
     const stackTag = document.createElement('span');
     stackTag.className = 'bench-stack';
-    stackTag.textContent = entry.stack;
+    stackTag.textContent = target.stack;
 
     const scopeTag = document.createElement('span');
-    scopeTag.className = 'bench-providers';
-    scopeTag.textContent = entry.scope;
+    scopeTag.className = 'bench-providers tnum';
+    scopeTag.textContent = formatProvidersTag(target.providersSupported);
 
     rowSub.append(stackTag, scopeTag);
     meta.append(rowHead, rowSub);
@@ -708,51 +867,238 @@ export function createBenchmarksSection(): BenchmarksSectionHandle {
     track.className = 'bench-track';
     track.setAttribute('aria-hidden', 'true');
 
-    if (entry.releaseMb !== null) {
-      const fill = document.createElement('div');
-      fill.className = entry.highlight ? 'bench-fill is-skive' : 'bench-fill is-peer';
-      const pct = Math.max(0, Math.min(100, (entry.releaseMb / maxMacMb) * 100));
-      fill.style.width = `${pct.toFixed(2)}%`;
-      track.append(fill);
-    } else {
-      const unmeasured = document.createElement('div');
-      unmeasured.className = 'bench-track-note';
-      unmeasured.textContent = 'Native Universal bundle (arm64 + x86_64)';
-      track.classList.add('is-reference');
-      track.append(unmeasured);
-    }
-
+    const fill = document.createElement('div');
+    fill.className = target.highlight ? 'bench-fill is-skive' : 'bench-fill is-peer';
+    fill.style.width = '0%';
+    track.append(fill);
     meter.append(track);
 
     const figures = document.createElement('div');
     figures.className = 'bench-row-figures';
 
-    const primary = document.createElement('span');
-    primary.className = 'bench-primary-fig tnum';
-    primary.textContent =
-      entry.releaseMb !== null ? `${entry.releaseMb.toFixed(2)} MB` : 'Universal DMG';
+    const primaryFig = document.createElement('span');
+    primaryFig.className = 'bench-primary-fig tnum';
 
-    const secondary = document.createElement('a');
-    secondary.className = 'bench-secondary-link tnum';
-    secondary.href = entry.releaseUrl;
-    secondary.target = '_blank';
-    secondary.rel = 'noopener noreferrer';
-    secondary.textContent =
-      entry.releaseMb !== null
-        ? `${entry.packageFormat.toUpperCase()} release`
-        : 'arm64 + x86_64';
+    const secondaryFig = document.createElement('span');
+    secondaryFig.className = 'bench-secondary-fig tnum';
 
-    figures.append(primary, secondary);
-
+    figures.append(primaryFig, secondaryFig);
     row.append(meta, meter, figures);
     macosList.append(row);
+
+    macRowHandles.set(target.slug, {
+      target,
+      fill,
+      primaryFig,
+      secondaryFig,
+    });
   }
 
   macosPanel.append(macosToolbar, macosList);
-  macosView.append(macosNote, macosPanel);
 
-  container.append(head, windowsView, macosView);
+  // macOS Disclosure (<details>)
+  const macDisclosure = document.createElement('details');
+  macDisclosure.className = 'bench-disclosure';
+
+  const macSummary = document.createElement('summary');
+  macSummary.className = 'bench-disclosure-summary';
+  const macSumLeft = document.createElement('span');
+  macSumLeft.className = 'bench-disclosure-title';
+  const macChev = createSvgIcon('chevron');
+  macChev.classList.add('bench-disclosure-chevron');
+  macSumLeft.append(
+    macChev,
+    Object.assign(document.createElement('span'), {
+      textContent: 'Run 1 to Run 3 breakdown, Apple Silicon environment, and SHA-256 digests',
+    }),
+  );
+  const macSumRight = document.createElement('span');
+  macSumRight.className = 'bench-disclosure-meta tnum';
+  macSumRight.textContent = '18 runs · 5 artifacts';
+  macSummary.append(macSumLeft, macSumRight);
+
+  const macDiscBody = document.createElement('div');
+  macDiscBody.className = 'bench-disclosure-body';
+
+  const macEnvCard = document.createElement('div');
+  macEnvCard.className = 'bench-env-card';
+
+  const macEnvSpec = document.createElement('p');
+  macEnvSpec.className = 'bench-env-spec tnum';
+  macEnvSpec.textContent = `${MACOS_BENCHMARK_ENV.os} Build ${MACOS_BENCHMARK_ENV.osBuild} (${MACOS_BENCHMARK_ENV.arch}) · ${MACOS_BENCHMARK_ENV.cpu} · ${MACOS_BENCHMARK_ENV.ramGb.toFixed(1)} GB RAM`;
+
+  const macEnvDetail = document.createElement('p');
+  macEnvDetail.className = 'bench-env-detail';
+  macEnvDetail.textContent = `${MACOS_BENCHMARK_ENV.physicalCores} cores / ${MACOS_BENCHMARK_ENV.logicalCores} threads · ${MACOS_BENCHMARK_ENV.sessionManager} session. ${MACOS_BENCHMARK_ENV.fdNote}`;
+
+  const macEnvLinks = document.createElement('div');
+  macEnvLinks.className = 'bench-env-links';
+  const macMethodLink = document.createElement('a');
+  macMethodLink.href = MACOS_BENCHMARK_ENV.methodologyUrl;
+  macMethodLink.target = '_blank';
+  macMethodLink.rel = 'noopener noreferrer';
+  macMethodLink.append(
+    Object.assign(document.createElement('span'), { textContent: 'METHODOLOGY.md' }),
+    createSvgIcon('external'),
+  );
+  const macJsonLink = document.createElement('a');
+  macJsonLink.href = MACOS_BENCHMARK_ENV.resultsJsonUrl;
+  macJsonLink.target = '_blank';
+  macJsonLink.rel = 'noopener noreferrer';
+  macJsonLink.append(
+    Object.assign(document.createElement('span'), { textContent: 'results-macos-arm64.json' }),
+    createSvgIcon('external'),
+  );
+  macEnvLinks.append(macMethodLink, macJsonLink);
+  macEnvCard.append(macEnvSpec, macEnvDetail, macEnvLinks);
+
+  const macTableWrap = document.createElement('div');
+  macTableWrap.className = 'bench-table-wrap';
+  const macTable = document.createElement('table');
+  macTable.className = 'bench-table';
+  const macThead = document.createElement('thead');
+  const macHeadRow = document.createElement('tr');
+  for (const col of [
+    { label: 'Target', numeric: false },
+    { label: 'Run', numeric: false },
+    { label: 'Phys FP', numeric: true },
+    { label: 'RSS', numeric: true },
+    { label: 'Idle CPU', numeric: true },
+    { label: 'Startup CPU', numeric: true },
+    { label: 'Procs / Thr / FDs†', numeric: true },
+    { label: 'Samples', numeric: true },
+  ]) {
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.textContent = col.label;
+    if (col.numeric) {
+      th.className = 'is-num';
+    }
+    macHeadRow.append(th);
+  }
+  macThead.append(macHeadRow);
+
+  const macTbody = document.createElement('tbody');
+  for (const target of MACOS_BENCHMARKS) {
+    target.runs.forEach((run, idx) => {
+      const tr = document.createElement('tr');
+      if (idx === 0) {
+        tr.classList.add('is-group-start');
+      }
+      if (target.highlight) {
+        tr.classList.add('is-skive-row');
+      }
+      const tdTarget = document.createElement('td');
+      tdTarget.className = 'bench-table-target';
+      tdTarget.textContent = idx === 0 ? `${target.name} ${target.version}` : '';
+      const tdRun = document.createElement('td');
+      tdRun.className = 'tnum';
+      tdRun.textContent = run.panelState ? `Run ${run.run} (${run.panelState})` : `Run ${run.run}`;
+      const tdPf = document.createElement('td');
+      tdPf.className = 'is-num tnum';
+      tdPf.textContent = `${run.physFootprintMed.toFixed(2)} MB`;
+      const tdRss = document.createElement('td');
+      tdRss.className = 'is-num tnum';
+      tdRss.textContent = `${run.rssMed.toFixed(1)} MB`;
+      const tdIdle = document.createElement('td');
+      tdIdle.className = 'is-num tnum';
+      tdIdle.textContent = `${run.idleCpuPct.toFixed(4)}%`;
+      const tdStart = document.createElement('td');
+      tdStart.className = 'is-num tnum';
+      tdStart.textContent = `${run.startupCpuMs.toFixed(1)} ms`;
+      const tdTree = document.createElement('td');
+      tdTree.className = 'is-num tnum';
+      tdTree.textContent = target.fdExact
+        ? `${run.procsMed} / ${run.threadsMed} / ${run.fdsMed}`
+        : `${run.procsMed} / ${run.threadsMed} / ${run.fdsMed}†`;
+      const tdSamples = document.createElement('td');
+      tdSamples.className = 'is-num tnum';
+      tdSamples.textContent = `${run.samples}`;
+      tr.append(tdTarget, tdRun, tdPf, tdRss, tdIdle, tdStart, tdTree, tdSamples);
+      macTbody.append(tr);
+    });
+  }
+  macTable.append(macThead, macTbody);
+  macTableWrap.append(macTable);
+
+  const macShaBlock = document.createElement('div');
+  macShaBlock.className = 'bench-sha-block';
+  const macShaTitle = document.createElement('h3');
+  macShaTitle.className = 'bench-sha-heading';
+  macShaTitle.textContent = 'Measured macOS artifact SHA-256 digests';
+  const macShaList = document.createElement('ul');
+  macShaList.className = 'bench-sha-list';
+
+  const seenMac = new Set<string>();
+  for (const target of MACOS_BENCHMARKS) {
+    const key = `${target.filename}:${target.sha256}`;
+    if (seenMac.has(key)) {
+      continue;
+    }
+    seenMac.add(key);
+    const item = document.createElement('li');
+    item.className = 'bench-sha-item';
+    const metaRow = document.createElement('div');
+    metaRow.className = 'bench-sha-meta';
+    const artifactLink = document.createElement('a');
+    artifactLink.href = target.artifactUrl;
+    artifactLink.target = '_blank';
+    artifactLink.rel = 'noopener noreferrer';
+    artifactLink.textContent = target.filename;
+    const sizeTag = document.createElement('span');
+    sizeTag.className = 'bench-sha-size tnum';
+    sizeTag.textContent = `${target.downloadMb.toFixed(2)} MB archive · ${target.installedMb.toFixed(2)} MB .app`;
+    metaRow.append(artifactLink, sizeTag);
+    const hashRow = document.createElement('div');
+    hashRow.className = 'bench-sha-hash-row';
+    const hashCode = document.createElement('code');
+    hashCode.className = 'tnum';
+    hashCode.textContent = target.sha256;
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'pe-copy-btn';
+    copyBtn.setAttribute('aria-label', `Copy SHA-256 for ${target.filename}`);
+    const setCopyUi = (copied: boolean): void => {
+      copyBtn.replaceChildren(
+        createSvgIcon(copied ? 'check' : 'copy'),
+        Object.assign(document.createElement('span'), {
+          textContent: copied ? 'Copied' : 'Copy',
+        }),
+      );
+      copyBtn.dataset.copied = copied ? 'true' : 'false';
+    };
+    setCopyUi(false);
+    registerListener(copyBtn, 'click', () => {
+      void copyString(target.sha256).then((ok) => {
+        if (!ok) {
+          return;
+        }
+        const prev = copyTimers.get(copyBtn);
+        if (prev !== undefined) {
+          window.clearTimeout(prev);
+        }
+        setCopyUi(true);
+        const timer = window.setTimeout(() => {
+          copyTimers.delete(copyBtn);
+          setCopyUi(false);
+        }, 1800);
+        copyTimers.set(copyBtn, timer);
+      });
+    });
+    hashRow.append(hashCode, copyBtn);
+    item.append(metaRow, hashRow);
+    macShaList.append(item);
+  }
+  macShaBlock.append(macShaTitle, macShaList);
+  macDiscBody.append(macEnvCard, macTableWrap, macShaBlock);
+  macDisclosure.append(macSummary, macDiscBody);
+
+  macosView.append(macosNote, macosPanel, macDisclosure);
+
+  container.append(head, reportBar, windowsView, macosView);
   section.append(container);
+
+  renderMacMetric();
 
   const renderWindowsMetric = (): void => {
     const metric =
