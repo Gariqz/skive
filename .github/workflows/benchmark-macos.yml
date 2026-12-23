@@ -19,8 +19,8 @@ permissions:
 
 jobs:
   benchmark-macos:
-    name: Apple Silicon Cold-Idle Benchmark (macos-14)
-    runs-on: macos-14
+    name: Apple Silicon Cold-Idle Benchmark (macos-latest)
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - name: Checkout repository
