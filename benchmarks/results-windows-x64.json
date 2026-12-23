@@ -1,6 +1,6 @@
 {
     "schema_version":  1,
-    "generated_at_utc":  "2026-12-09T16:06:51Z",
+    "generated_at_utc":  "2026-12-23T04:00:07Z",
     "methodology":  {
                         "runs_per_target":  3,
                         "warmup_seconds":  15,
@@ -8,7 +8,9 @@
                         "sample_interval_ms":  500,
                         "accounting_scope":  "Full recursive Win32 process tree + isolated WEBVIEW2_USER_DATA_FOLDER / app-directory child matching",
                         "state_mode":  "Unauthenticated cold-idle in isolated USERPROFILE/APPDATA/LOCALAPPDATA/WEBVIEW2_USER_DATA_FOLDER per run",
-                        "brim_collapsed_trigger":  "PostMessageW WM_KEYDOWN/WM_KEYUP VK_ESCAPE (0x1B) after splash finish (~3.5s) to engage compact_idle notch"
+                        "skive_collapsed_trigger":  "PostMessageW WM_KEYDOWN/WM_KEYUP VK_ESCAPE (0x1B) after splash finish (~3.5s) to engage compact_idle notch",
+                        "baseline_merged_from_utc":  "2026-12-09T16:06:51Z",
+                        "skive_measured_at_utc":  "2026-12-23T04:00:07Z"
                     },
     "environment":  {
                         "os":  "Microsoft Windows 11 Pro",
@@ -22,42 +24,43 @@
                     },
     "targets":  [
                     {
-                        "slug":  "brim-collapsed",
-                        "name":  "Brim (Collapsed Idle)",
-                        "repo":  "Gariqz/brim",
-                        "version":  "v0.3.0",
-                        "stack":  "Rust + Win32 Direct2D / DirectWrite",
+                        "slug":  "skive-collapsed",
+                        "name":  "Skive (Collapsed Idle)",
+                        "repo":  "Gariqz/skive",
+                        "version":  "v0.4.0",
+                        "stack":  "Rust + Win32 Native (Zero-WARP)",
                         "providers_supported":  "15",
                         "highlight":  true,
+                        "measured_at_utc":  "2026-12-23T04:00:07Z",
                         "artifact":  {
-                                         "filename":  "Brim-Windows-x64.zip",
-                                         "url":  "https://github.com/Gariqz/brim/releases/download/v0.3.0/Brim-Windows-x64.zip",
-                                         "sha256":  "10142f79d68861938df9caee266004ee0443d49be63e9b8bcb9f94b8eeb64194",
-                                         "download_bytes":  2727369,
-                                         "download_mb":  2.6,
-                                         "installed_bytes":  5640310,
-                                         "installed_mb":  5.38,
+                                         "filename":  "Skive-Windows-x64.zip",
+                                         "url":  "https://github.com/Gariqz/skive/releases/download/v0.4.0/Skive-Windows-x64.zip",
+                                         "sha256":  "06d86df638501d3c3e4fe8ade7c3828dff587081290585e768954c7a909844da",
+                                         "download_bytes":  987946,
+                                         "download_mb":  0.94,
+                                         "installed_bytes":  1931200,
+                                         "installed_mb":  1.84,
                                          "file_count":  5
                                      },
                         "summary":  {
-                                        "total_samples":  355,
+                                        "total_samples":  354,
                                         "priv_ws_mb":  {
-                                                           "min":  9.477,
-                                                           "median":  10.523,
-                                                           "p95":  10.691,
-                                                           "max":  10.691
+                                                           "min":  0.574,
+                                                           "median":  0.789,
+                                                           "p95":  1.242,
+                                                           "max":  1.242
                                                        },
                                         "priv_commit_mb":  {
-                                                               "min":  17.469,
-                                                               "median":  19.367,
-                                                               "p95":  19.668,
-                                                               "max":  19.668
+                                                               "min":  2.867,
+                                                               "median":  3.176,
+                                                               "p95":  3.32,
+                                                               "max":  3.32
                                                            },
                                         "total_ws_mb":  {
-                                                            "min":  28.395,
-                                                            "median":  29.441,
-                                                            "p95":  29.598,
-                                                            "max":  29.598
+                                                            "min":  1.977,
+                                                            "median":  2.27,
+                                                            "p95":  3.57,
+                                                            "max":  3.57
                                                         },
                                         "idle_cpu_pct":  {
                                                              "min":  0,
@@ -66,10 +69,10 @@
                                                              "max":  0
                                                          },
                                         "startup_cpu_ms":  {
-                                                               "min":  328.125,
-                                                               "median":  500,
-                                                               "p95":  612.5,
-                                                               "max":  625
+                                                               "min":  46.875,
+                                                               "median":  62.5,
+                                                               "p95":  132.812,
+                                                               "max":  140.625
                                                            },
                                         "processes":  {
                                                           "min":  1,
@@ -78,145 +81,146 @@
                                                           "max":  1
                                                       },
                                         "threads":  {
-                                                        "min":  16,
-                                                        "median":  17,
-                                                        "p95":  19,
-                                                        "max":  19
+                                                        "min":  8,
+                                                        "median":  9,
+                                                        "p95":  11,
+                                                        "max":  11
                                                     },
                                         "handles":  {
-                                                        "min":  218,
-                                                        "median":  218,
-                                                        "p95":  219,
-                                                        "max":  219
+                                                        "min":  280,
+                                                        "median":  318,
+                                                        "p95":  319,
+                                                        "max":  319
                                                     }
                                     },
                         "runs":  [
                                      {
                                          "run":  1,
                                          "samples":  118,
-                                         "wall_ms":  60034,
-                                         "collapse_state":  "412x536->172x28",
-                                         "startup_cpu_ms":  625,
+                                         "wall_ms":  60274.5,
+                                         "collapse_state":  "182x30->182x30",
+                                         "startup_cpu_ms":  62.5,
                                          "steady_cpu_ms":  0,
                                          "idle_cpu_pct":  0,
                                          "priv_ws_mb":  {
-                                                            "min":  10.668,
-                                                            "median":  10.684,
-                                                            "p95":  10.691,
-                                                            "max":  10.691
+                                                            "min":  0.574,
+                                                            "median":  0.797,
+                                                            "p95":  1.16,
+                                                            "max":  1.16
                                                         },
                                          "priv_commit_mb":  {
-                                                                "min":  19.34,
-                                                                "median":  19.367,
-                                                                "p95":  19.375,
-                                                                "max":  19.375
+                                                                "min":  2.895,
+                                                                "median":  3.168,
+                                                                "p95":  3.258,
+                                                                "max":  3.258
                                                             },
                                          "procs_median":  1,
                                          "procs_max":  1,
-                                         "threads_median":  17,
-                                         "handles_median":  218
+                                         "threads_median":  9,
+                                         "handles_median":  318
                                      },
                                      {
                                          "run":  2,
-                                         "samples":  119,
-                                         "wall_ms":  60434.4,
-                                         "collapse_state":  "412x536->172x28",
-                                         "startup_cpu_ms":  328.12,
+                                         "samples":  118,
+                                         "wall_ms":  60177.1,
+                                         "collapse_state":  "182x30->182x30",
+                                         "startup_cpu_ms":  46.88,
                                          "steady_cpu_ms":  0,
                                          "idle_cpu_pct":  0,
                                          "priv_ws_mb":  {
-                                                            "min":  9.477,
-                                                            "median":  9.496,
-                                                            "p95":  9.527,
-                                                            "max":  9.527
+                                                            "min":  0.574,
+                                                            "median":  0.789,
+                                                            "p95":  1.176,
+                                                            "max":  1.176
                                                         },
                                          "priv_commit_mb":  {
-                                                                "min":  17.469,
-                                                                "median":  17.5,
-                                                                "p95":  17.559,
-                                                                "max":  17.559
+                                                                "min":  2.867,
+                                                                "median":  3.301,
+                                                                "p95":  3.301,
+                                                                "max":  3.301
                                                             },
                                          "procs_median":  1,
                                          "procs_max":  1,
-                                         "threads_median":  17,
-                                         "handles_median":  218
+                                         "threads_median":  11,
+                                         "handles_median":  318
                                      },
                                      {
                                          "run":  3,
                                          "samples":  118,
-                                         "wall_ms":  60095.9,
-                                         "collapse_state":  "412x536->172x28",
-                                         "startup_cpu_ms":  500,
+                                         "wall_ms":  60163.9,
+                                         "collapse_state":  "182x30->182x30",
+                                         "startup_cpu_ms":  140.62,
                                          "steady_cpu_ms":  0,
                                          "idle_cpu_pct":  0,
                                          "priv_ws_mb":  {
-                                                            "min":  10.512,
-                                                            "median":  10.523,
-                                                            "p95":  10.527,
-                                                            "max":  10.527
+                                                            "min":  0.574,
+                                                            "median":  0.785,
+                                                            "p95":  1.242,
+                                                            "max":  1.242
                                                         },
                                          "priv_commit_mb":  {
-                                                                "min":  19.641,
-                                                                "median":  19.664,
-                                                                "p95":  19.668,
-                                                                "max":  19.668
+                                                                "min":  2.953,
+                                                                "median":  3.176,
+                                                                "p95":  3.32,
+                                                                "max":  3.32
                                                             },
                                          "procs_median":  1,
                                          "procs_max":  1,
-                                         "threads_median":  19,
-                                         "handles_median":  218
+                                         "threads_median":  9,
+                                         "handles_median":  318
                                      }
                                  ]
                     },
                     {
-                        "slug":  "brim-expanded",
-                        "name":  "Brim (Expanded Active)",
-                        "repo":  "Gariqz/brim",
-                        "version":  "v0.3.0",
-                        "stack":  "Rust + Win32 Direct2D / DirectWrite",
+                        "slug":  "skive-expanded",
+                        "name":  "Skive (Expanded Active)",
+                        "repo":  "Gariqz/skive",
+                        "version":  "v0.4.0",
+                        "stack":  "Rust + Win32 Native (Zero-WARP)",
                         "providers_supported":  "15",
                         "highlight":  true,
+                        "measured_at_utc":  "2026-12-23T04:00:07Z",
                         "artifact":  {
-                                         "filename":  "Brim-Windows-x64.zip",
-                                         "url":  "https://github.com/Gariqz/brim/releases/download/v0.3.0/Brim-Windows-x64.zip",
-                                         "sha256":  "10142f79d68861938df9caee266004ee0443d49be63e9b8bcb9f94b8eeb64194",
-                                         "download_bytes":  2727369,
-                                         "download_mb":  2.6,
-                                         "installed_bytes":  5640310,
-                                         "installed_mb":  5.38,
+                                         "filename":  "Skive-Windows-x64.zip",
+                                         "url":  "https://github.com/Gariqz/skive/releases/download/v0.4.0/Skive-Windows-x64.zip",
+                                         "sha256":  "06d86df638501d3c3e4fe8ade7c3828dff587081290585e768954c7a909844da",
+                                         "download_bytes":  987946,
+                                         "download_mb":  0.94,
+                                         "installed_bytes":  1931200,
+                                         "installed_mb":  1.84,
                                          "file_count":  5
                                      },
                         "summary":  {
                                         "total_samples":  354,
                                         "priv_ws_mb":  {
-                                                           "min":  10.637,
-                                                           "median":  11.547,
-                                                           "p95":  12.051,
-                                                           "max":  12.051
+                                                           "min":  2.188,
+                                                           "median":  2.336,
+                                                           "p95":  2.625,
+                                                           "max":  2.625
                                                        },
                                         "priv_commit_mb":  {
-                                                               "min":  19.246,
-                                                               "median":  22.012,
-                                                               "p95":  22.348,
-                                                               "max":  22.348
+                                                               "min":  4.289,
+                                                               "median":  4.602,
+                                                               "p95":  4.66,
+                                                               "max":  4.66
                                                            },
                                         "total_ws_mb":  {
-                                                            "min":  30.27,
-                                                            "median":  31.154,
-                                                            "p95":  31.668,
-                                                            "max":  31.668
+                                                            "min":  7.105,
+                                                            "median":  7.328,
+                                                            "p95":  8.531,
+                                                            "max":  8.574
                                                         },
                                         "idle_cpu_pct":  {
                                                              "min":  0,
                                                              "median":  0,
-                                                             "p95":  0.001,
-                                                             "max":  0.002
+                                                             "p95":  0,
+                                                             "max":  0
                                                          },
                                         "startup_cpu_ms":  {
-                                                               "min":  218.75,
-                                                               "median":  328.125,
-                                                               "p95":  581.25,
-                                                               "max":  609.375
+                                                               "min":  140.625,
+                                                               "median":  171.875,
+                                                               "p95":  185.938,
+                                                               "max":  187.5
                                                            },
                                         "processes":  {
                                                           "min":  1,
@@ -225,93 +229,93 @@
                                                           "max":  1
                                                       },
                                         "threads":  {
-                                                        "min":  15,
-                                                        "median":  19,
-                                                        "p95":  20,
-                                                        "max":  20
+                                                        "min":  8,
+                                                        "median":  9,
+                                                        "p95":  11,
+                                                        "max":  11
                                                     },
                                         "handles":  {
-                                                        "min":  217,
-                                                        "median":  217,
-                                                        "p95":  217,
-                                                        "max":  217
+                                                        "min":  284,
+                                                        "median":  322,
+                                                        "p95":  327,
+                                                        "max":  327
                                                     }
                                     },
                         "runs":  [
                                      {
                                          "run":  1,
                                          "samples":  118,
-                                         "wall_ms":  60049.7,
-                                         "collapse_state":  null,
-                                         "startup_cpu_ms":  328.12,
+                                         "wall_ms":  60031.6,
+                                         "collapse_state":  "182x30->412x598",
+                                         "startup_cpu_ms":  171.88,
                                          "steady_cpu_ms":  0,
                                          "idle_cpu_pct":  0,
                                          "priv_ws_mb":  {
-                                                            "min":  12.031,
-                                                            "median":  12.047,
-                                                            "p95":  12.051,
-                                                            "max":  12.051
+                                                            "min":  2.188,
+                                                            "median":  2.336,
+                                                            "p95":  2.625,
+                                                            "max":  2.625
                                                         },
                                          "priv_commit_mb":  {
-                                                                "min":  21.984,
-                                                                "median":  22.012,
-                                                                "p95":  22.016,
-                                                                "max":  22.016
+                                                                "min":  4.332,
+                                                                "median":  4.602,
+                                                                "p95":  4.66,
+                                                                "max":  4.66
                                                             },
                                          "procs_median":  1,
                                          "procs_max":  1,
-                                         "threads_median":  19,
-                                         "handles_median":  217
+                                         "threads_median":  9,
+                                         "handles_median":  326
                                      },
                                      {
                                          "run":  2,
                                          "samples":  118,
-                                         "wall_ms":  60389.2,
-                                         "collapse_state":  null,
-                                         "startup_cpu_ms":  609.38,
-                                         "steady_cpu_ms":  15.62,
-                                         "idle_cpu_pct":  0.0016,
+                                         "wall_ms":  60153.8,
+                                         "collapse_state":  "182x30->412x598",
+                                         "startup_cpu_ms":  187.5,
+                                         "steady_cpu_ms":  0,
+                                         "idle_cpu_pct":  0,
                                          "priv_ws_mb":  {
-                                                            "min":  10.637,
-                                                            "median":  10.652,
-                                                            "p95":  10.656,
-                                                            "max":  10.656
+                                                            "min":  2.219,
+                                                            "median":  2.336,
+                                                            "p95":  2.617,
+                                                            "max":  2.617
                                                         },
                                          "priv_commit_mb":  {
-                                                                "min":  19.246,
-                                                                "median":  19.273,
-                                                                "p95":  19.277,
-                                                                "max":  19.277
+                                                                "min":  4.375,
+                                                                "median":  4.547,
+                                                                "p95":  4.605,
+                                                                "max":  4.605
                                                             },
                                          "procs_median":  1,
                                          "procs_max":  1,
-                                         "threads_median":  16,
-                                         "handles_median":  217
+                                         "threads_median":  9,
+                                         "handles_median":  322
                                      },
                                      {
                                          "run":  3,
                                          "samples":  118,
-                                         "wall_ms":  60074.5,
-                                         "collapse_state":  null,
-                                         "startup_cpu_ms":  218.75,
+                                         "wall_ms":  60173.6,
+                                         "collapse_state":  "182x30->412x598",
+                                         "startup_cpu_ms":  140.62,
                                          "steady_cpu_ms":  0,
                                          "idle_cpu_pct":  0,
                                          "priv_ws_mb":  {
-                                                            "min":  11.531,
-                                                            "median":  11.547,
-                                                            "p95":  11.551,
-                                                            "max":  11.551
+                                                            "min":  2.195,
+                                                            "median":  2.32,
+                                                            "p95":  2.539,
+                                                            "max":  2.539
                                                         },
                                          "priv_commit_mb":  {
-                                                                "min":  22.316,
-                                                                "median":  22.344,
-                                                                "p95":  22.348,
-                                                                "max":  22.348
+                                                                "min":  4.289,
+                                                                "median":  4.637,
+                                                                "p95":  4.637,
+                                                                "max":  4.637
                                                             },
                                          "procs_median":  1,
                                          "procs_max":  1,
-                                         "threads_median":  20,
-                                         "handles_median":  217
+                                         "threads_median":  11,
+                                         "handles_median":  322
                                      }
                                  ]
                     },

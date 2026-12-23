@@ -2,6 +2,8 @@ param(
     [string]$ConfigPath = (Join-Path $PSScriptRoot 'bench-targets.json'),
     [string]$OutJson = (Join-Path $PSScriptRoot 'results-windows-x64.json'),
     [string]$SandboxRoot = '',
+    [string[]]$TargetIds = @(),
+    [switch]$MergeExisting,
     [int]$Runs = 3,
     [int]$WarmupSec = 15,
     [int]$SampleSec = 60,
@@ -13,7 +15,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 if ([string]::IsNullOrWhiteSpace($SandboxRoot)) {
-    $SandboxRoot = Join-Path $env:TEMP 'brim-bench-sandbox'
+    $SandboxRoot = Join-Path $env:TEMP 'skive-bench-sandbox'
 }
 
 if (-not (Test-Path $ConfigPath)) {
@@ -21,18 +23,43 @@ if (-not (Test-Path $ConfigPath)) {
 }
 
 $cfg = Get-Content -Path $ConfigPath -Raw | ConvertFrom-Json
+
+# Filter targets if -TargetIds is supplied
+$selectedTargets = @($cfg.targets)
+if ($TargetIds -and $TargetIds.Count -gt 0) {
+    $wanted = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($tid in $TargetIds) {
+        foreach ($part in ($tid -split ',')) {
+            $trimmed = $part.Trim()
+            if (-not [string]::IsNullOrWhiteSpace($trimmed)) {
+                [void]$wanted.Add($trimmed)
+            }
+        }
+    }
+    $selectedTargets = @($cfg.targets | Where-Object { $wanted.Contains([string]$_.slug) })
+    foreach ($slug in $wanted) {
+        if (-not ($selectedTargets | Where-Object { [string]$_.slug -ieq $slug })) {
+            throw "Requested target slug '$slug' not found in $ConfigPath"
+        }
+    }
+}
+
+if ($selectedTargets.Count -eq 0) {
+    throw "No benchmark targets selected."
+}
+
 $dlDir = Join-Path $SandboxRoot 'downloads'
 $appsDir = Join-Path $SandboxRoot 'apps'
 $profilesRoot = Join-Path $SandboxRoot 'profiles'
 New-Item -ItemType Directory -Force -Path $dlDir, $appsDir, $profilesRoot | Out-Null
 
-# P/Invoke helper to collapse Brim via WM_KEYDOWN(VK_ESCAPE) when measuring collapsed idle mode
+# P/Invoke helper to collapse Skive via WM_KEYDOWN(VK_ESCAPE) when measuring collapsed idle mode
 Add-Type -TypeDefinition @'
 using System;
 using System.Text;
 using System.Runtime.InteropServices;
 
-public static class BrimWindowControl {
+public static class SkiveWindowControl {
     public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
     [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassNameW(IntPtr hWnd, StringBuilder sb, int max);
@@ -43,7 +70,7 @@ public static class BrimWindowControl {
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT { public int L, T, R, B; }
 
-    public static string CollapseBrimByPid(uint targetPid) {
+    public static string CollapseSkiveByPid(uint targetPid) {
         IntPtr found = IntPtr.Zero;
         EnumWindows((h, l) => {
             uint pid;
@@ -51,7 +78,7 @@ public static class BrimWindowControl {
             if (pid == targetPid) {
                 var sb = new StringBuilder(128);
                 GetClassNameW(h, sb, 128);
-                if (sb.ToString() == "BrimWindowClass") {
+                if (sb.ToString() == "SkiveWindowClass") {
                     found = h;
                     return false;
                 }
@@ -63,6 +90,32 @@ public static class BrimWindowControl {
         GetWindowRect(found, out before);
         PostMessageW(found, 0x0100, (IntPtr)0x1B, IntPtr.Zero);
         PostMessageW(found, 0x0101, (IntPtr)0x1B, IntPtr.Zero);
+        System.Threading.Thread.Sleep(450);
+        RECT after;
+        GetWindowRect(found, out after);
+        return string.Format("{0}x{1}->{2}x{3}", before.R - before.L, before.B - before.T, after.R - after.L, after.B - after.T);
+    }
+
+    public static string ExpandSkiveByPid(uint targetPid) {
+        IntPtr found = IntPtr.Zero;
+        EnumWindows((h, l) => {
+            uint pid;
+            GetWindowThreadProcessId(h, out pid);
+            if (pid == targetPid) {
+                var sb = new StringBuilder(128);
+                GetClassNameW(h, sb, 128);
+                if (sb.ToString() == "SkiveWindowClass") {
+                    found = h;
+                    return false;
+                }
+            }
+            return true;
+        }, IntPtr.Zero);
+        if (found == IntPtr.Zero) return "HWND_NOT_FOUND";
+        RECT before;
+        GetWindowRect(found, out before);
+        // WM_APP_WAKE_EXPAND = WM_APP (0x8000) + 12 = 0x800C
+        PostMessageW(found, 0x800C, IntPtr.Zero, IntPtr.Zero);
         System.Threading.Thread.Sleep(450);
         RECT after;
         GetWindowRect(found, out after);
@@ -221,10 +274,11 @@ $gpuCim = Get-CimInstance Win32_VideoController | Select-Object -First 1
 $logicalCores = [int]$cpuCim.NumberOfLogicalProcessors
 
 Write-Host "Host: $($osCim.Caption) Build $($osCim.BuildNumber) | $($cpuCim.Name.Trim()) ($logicalCores threads) | $([math]::Round($osCim.TotalVisibleMemorySize / 1MB, 1)) GB RAM"
+Write-Host "Selected targets: $(($selectedTargets | ForEach-Object { $_.slug }) -join ', ')"
 
 # Verify staged binaries & hashes
 $targetMeta = @{}
-foreach ($t in $cfg.targets) {
+foreach ($t in $selectedTargets) {
     $appFolder = Join-Path $appsDir $t.app_dir_name
     $exePath = Join-Path $appFolder $t.exe_rel_path
     $dlPath = Join-Path $dlDir $t.download_asset
@@ -254,7 +308,7 @@ foreach ($t in $cfg.targets) {
         }
         $actualDlBytes = [int64](Get-Item $dlPath).Length
     } else {
-        $actualSha = [string]$t.sha256
+        $actualSha = if ($t.sha256) { [string]$t.sha256 } else { (Get-FileHash -Path $exePath -Algorithm SHA256).Hash.ToLowerInvariant() }
         $actualDlBytes = [int64]$t.download_bytes
     }
 
@@ -270,9 +324,10 @@ foreach ($t in $cfg.targets) {
     }
 }
 
+$measuredAtUtc = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 $results = New-Object System.Collections.ArrayList
 
-foreach ($t in $cfg.targets) {
+foreach ($t in $selectedTargets) {
     $meta = $targetMeta[$t.slug]
     $runRecords = New-Object System.Collections.ArrayList
 
@@ -294,10 +349,10 @@ foreach ($t in $cfg.targets) {
         $xdg = Join-Path $profDir 'xdg'
         $xdgd = Join-Path $profDir 'xdgd'
         $wv2 = Join-Path $profDir 'wv2'
-        $brimD = Join-Path $profDir 'brim'
+        $skiveD = Join-Path $profDir 'skive'
         $dn = Join-Path $profDir 'dn'
         $tmp = Join-Path $profDir 'tmp'
-        New-Item -ItemType Directory -Force -Path $up, $ad, $la, $xdg, $xdgd, $wv2, $brimD, $dn, $tmp | Out-Null
+        New-Item -ItemType Directory -Force -Path $up, $ad, $la, $xdg, $xdgd, $wv2, $skiveD, $dn, $tmp | Out-Null
 
         $psi = New-Object System.Diagnostics.ProcessStartInfo
         $psi.FileName = $meta.exe_path
@@ -310,7 +365,7 @@ foreach ($t in $cfg.targets) {
         $psi.EnvironmentVariables['XDG_CONFIG_HOME'] = $xdg
         $psi.EnvironmentVariables['XDG_DATA_HOME'] = $xdgd
         $psi.EnvironmentVariables['WEBVIEW2_USER_DATA_FOLDER'] = $wv2
-        $psi.EnvironmentVariables['BRIM_DATA_DIR'] = $brimD
+        $psi.EnvironmentVariables['SKIVE_DATA_DIR'] = $skiveD
         $psi.EnvironmentVariables['DOTNET_BUNDLE_EXTRACT_BASE_DIR'] = $dn
         $psi.EnvironmentVariables['TEMP'] = $tmp
         $psi.EnvironmentVariables['TMP'] = $tmp
@@ -323,11 +378,19 @@ foreach ($t in $cfg.targets) {
         $warmupCpuMax = @{}
         $collapseNote = $null
         $collapseAttempted = $false
+        $shouldCollapse = [bool]$t.collapse_skive_notch
+        $shouldExpand = [bool]$t.expand_skive_notch
         $warmupSw = [System.Diagnostics.Stopwatch]::StartNew()
         while ($warmupSw.Elapsed.TotalSeconds -lt $WarmupSec) {
-            if ($t.collapse_brim_notch -and (-not $collapseAttempted) -and ($warmupSw.Elapsed.TotalSeconds -ge 3.5)) {
+            if (($shouldCollapse -or $shouldExpand) -and (-not $collapseAttempted) -and ($warmupSw.Elapsed.TotalSeconds -ge 3.5)) {
                 $collapseAttempted = $true
-                $collapseNote = [BrimWindowControl]::CollapseBrimByPid($rootPid)
+                if ($shouldExpand) {
+                    $collapseNote = [SkiveWindowControl]::ExpandSkiveByPid($rootPid)
+                    Write-Host "  [$($t.slug)] Run $runIdx expand transition: $collapseNote"
+                } else {
+                    $collapseNote = [SkiveWindowControl]::CollapseSkiveByPid($rootPid)
+                    Write-Host "  [$($t.slug)] Run $runIdx collapse transition: $collapseNote"
+                }
             }
             $wSnap = Sample-ProcessTree -RootPid $rootPid -ProfileMarker $marker -AppDir $meta.app_folder
             foreach ($k in $wSnap.cpu_ms_by_pid.Keys) {
@@ -459,6 +522,7 @@ foreach ($t in $cfg.targets) {
         stack               = $t.stack
         providers_supported = $t.providers_supported
         highlight           = [bool]$t.highlight
+        measured_at_utc     = $measuredAtUtc
         artifact            = [ordered]@{
             filename        = $t.download_asset
             url             = $t.download_url
@@ -485,14 +549,56 @@ foreach ($t in $cfg.targets) {
     [void]$results.Add($entry)
 }
 
+$finalTargets = New-Object System.Collections.ArrayList
+$baselineGeneratedAt = $null
+
+if ($MergeExisting -and (Test-Path $OutJson)) {
+    $existingDoc = Get-Content -Path $OutJson -Raw | ConvertFrom-Json
+    $baselineGeneratedAt = [string]$existingDoc.generated_at_utc
+    $measuredSlugs = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    $replacesLegacyBrim = $false
+    foreach ($r in $results) {
+        [void]$measuredSlugs.Add([string]$r.slug)
+        if ([string]$r.slug -like 'skive-*') {
+            $replacesLegacyBrim = $true
+        }
+    }
+
+    # Newly measured Skive entries first
+    foreach ($r in $results) {
+        [void]$finalTargets.Add($r)
+    }
+
+    # Preserve existing verified competitor rows (and drop superseded brim-* rows when Skive rows replace them)
+    foreach ($old in $existingDoc.targets) {
+        $oldSlug = [string]$old.slug
+        if ($measuredSlugs.Contains($oldSlug)) {
+            continue
+        }
+        if ($replacesLegacyBrim -and ($oldSlug -eq 'brim-collapsed' -or $oldSlug -eq 'brim-expanded')) {
+            continue
+        }
+        [void]$finalTargets.Add($old)
+    }
+    Write-Host "Merged $($results.Count) new target(s) with $($finalTargets.Count - $results.Count) preserved baseline row(s) from $baselineGeneratedAt"
+} else {
+    foreach ($r in $results) {
+        [void]$finalTargets.Add($r)
+    }
+}
+
 $methodologyObj = [ordered]@{
-    runs_per_target        = $Runs
-    warmup_seconds         = $WarmupSec
-    sample_window_seconds  = $SampleSec
-    sample_interval_ms     = $IntervalMs
-    accounting_scope       = 'Full recursive Win32 process tree + isolated WEBVIEW2_USER_DATA_FOLDER / app-directory child matching'
-    state_mode             = 'Unauthenticated cold-idle in isolated USERPROFILE/APPDATA/LOCALAPPDATA/WEBVIEW2_USER_DATA_FOLDER per run'
-    brim_collapsed_trigger = 'PostMessageW WM_KEYDOWN/WM_KEYUP VK_ESCAPE (0x1B) after splash finish (~3.5s) to engage compact_idle notch'
+    runs_per_target         = $Runs
+    warmup_seconds          = $WarmupSec
+    sample_window_seconds   = $SampleSec
+    sample_interval_ms      = $IntervalMs
+    accounting_scope        = 'Full recursive Win32 process tree + isolated WEBVIEW2_USER_DATA_FOLDER / app-directory child matching'
+    state_mode              = 'Unauthenticated cold-idle in isolated USERPROFILE/APPDATA/LOCALAPPDATA/WEBVIEW2_USER_DATA_FOLDER per run'
+    skive_collapsed_trigger = 'PostMessageW WM_KEYDOWN/WM_KEYUP VK_ESCAPE (0x1B) after splash finish (~3.5s) to engage compact_idle notch'
+}
+if ($baselineGeneratedAt) {
+    $methodologyObj['baseline_merged_from_utc'] = $baselineGeneratedAt
+    $methodologyObj['skive_measured_at_utc'] = $measuredAtUtc
 }
 
 $environmentObj = [ordered]@{
@@ -508,10 +614,10 @@ $environmentObj = [ordered]@{
 
 $outDoc = [ordered]@{
     schema_version   = 1
-    generated_at_utc = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    generated_at_utc = $measuredAtUtc
     methodology      = $methodologyObj
     environment      = $environmentObj
-    targets          = $results
+    targets          = $finalTargets
 }
 
 $outDir = Split-Path -Parent $OutJson

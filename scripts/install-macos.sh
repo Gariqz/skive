@@ -26,13 +26,13 @@ while [[ $# -gt 0 ]]; do
       cat <<'EOF'
 Usage: scripts/install-macos.sh [options]
 
-Builds brim-cli and BrimMac (release), assembles ~/Applications/Brim.app,
-ad-hoc codesigns the bundle, and launches Brim.
+Builds skive-cli and SkiveMac (release), assembles ~/Applications/Skive.app,
+stops any running legacy Brim instance, ad-hoc codesigns the bundle, and launches Skive.
 
 Options:
   --prefix <dir>       Install .app into <dir> (default: ~/Applications)
-  --no-launch          Do not open Brim.app after installation
-  --skip-cli-symlink   Do not link brim-cli into ~/.local/bin/brim-cli
+  --no-launch          Do not open Skive.app after installation
+  --skip-cli-symlink   Do not link skive-cli into ~/.local/bin/skive-cli
   -h, --help           Show this help
 EOF
       exit 0
@@ -60,7 +60,7 @@ build_icns() {
   local src_png="$1"
   local out_icns="$2"
   local tmp_iconset
-  tmp_iconset="$(mktemp -d "${TMPDIR:-/tmp}/brim-iconset.XXXXXX")"
+  tmp_iconset="$(mktemp -d "${TMPDIR:-/tmp}/skive-iconset.XXXXXX")"
   local iconset_dir="$tmp_iconset/AppIcon.iconset"
   mkdir -p "$iconset_dir"
 
@@ -75,50 +75,53 @@ build_icns() {
   rm -rf "$tmp_iconset"
 }
 
-echo "==> Building brim-cli (release)..."
-(cd "$ROOT" && cargo build --release -p brim-cli)
+echo "==> Building skive-cli (release)..."
+(cd "$ROOT" && cargo build --release -p skive-cli)
 CARGO_OUT_BASE="${CARGO_TARGET_DIR:-$ROOT/target}"
-CLI_BIN="$CARGO_OUT_BASE/release/brim-cli"
+CLI_BIN="$CARGO_OUT_BASE/release/skive-cli"
 if [[ ! -x "$CLI_BIN" ]]; then
-  echo "error: expected brim-cli binary at $CLI_BIN" >&2
+  echo "error: expected skive-cli binary at $CLI_BIN" >&2
   exit 1
 fi
 
-echo "==> Building Brim (SwiftPM release)..."
-swift build --package-path "$ROOT/macos" -c release --product Brim
+echo "==> Building Skive (SwiftPM release)..."
+swift build --package-path "$ROOT/macos" -c release --product Skive
 SWIFT_BIN_DIR="$(swift build --package-path "$ROOT/macos" -c release --show-bin-path)"
-APP_BIN="$SWIFT_BIN_DIR/Brim"
+APP_BIN="$SWIFT_BIN_DIR/Skive"
 if [[ ! -x "$APP_BIN" ]]; then
-  echo "error: expected Brim binary at $APP_BIN" >&2
+  echo "error: expected Skive binary at $APP_BIN" >&2
   exit 1
 fi
 
-APP_DIR="$INSTALL_APPS_DIR/Brim.app"
+APP_DIR="$INSTALL_APPS_DIR/Skive.app"
 CONTENTS_DIR="$APP_DIR/Contents"
 MACOS_DIR="$CONTENTS_DIR/MacOS"
 RESOURCES_DIR="$CONTENTS_DIR/Resources"
 
-if pgrep -x "Brim" >/dev/null 2>&1; then
-  echo "==> Stopping running Brim instance..."
-  pkill -x "Brim" || true
-  sleep 0.4
-fi
+# Stop running Skive or legacy Brim instances cleanly before replacing the bundle
+for proc in "Skive" "Brim"; do
+  if pgrep -x "$proc" >/dev/null 2>&1; then
+    echo "==> Stopping running $proc instance..."
+    pkill -x "$proc" || true
+    sleep 0.4
+  fi
+done
 
 echo "==> Assembling $APP_DIR..."
 mkdir -p "$INSTALL_APPS_DIR"
 rm -rf "$APP_DIR"
 mkdir -p "$MACOS_DIR" "$RESOURCES_DIR/logos"
 
-cp "$APP_BIN" "$MACOS_DIR/Brim"
-cp "$CLI_BIN" "$MACOS_DIR/brim-cli"
-chmod +x "$MACOS_DIR/Brim" "$MACOS_DIR/brim-cli"
+cp "$APP_BIN" "$MACOS_DIR/Skive"
+cp "$CLI_BIN" "$MACOS_DIR/skive-cli"
+chmod +x "$MACOS_DIR/Skive" "$MACOS_DIR/skive-cli"
 
 cp "$ROOT/macos/Resources/Info.plist" "$CONTENTS_DIR/Info.plist"
 printf 'APPL????' > "$CONTENTS_DIR/PkgInfo"
 
-if [[ -f "$ROOT/assets/brand/brim-icon-128.png" ]] && command -v sips >/dev/null 2>&1 && command -v iconutil >/dev/null 2>&1; then
+if [[ -f "$ROOT/assets/brand/skive-icon-128.png" ]] && command -v sips >/dev/null 2>&1 && command -v iconutil >/dev/null 2>&1; then
   echo "==> Generating AppIcon.icns..."
-  build_icns "$ROOT/assets/brand/brim-icon-128.png" "$RESOURCES_DIR/AppIcon.icns"
+  build_icns "$ROOT/assets/brand/skive-icon-128.png" "$RESOURCES_DIR/AppIcon.icns"
 fi
 
 if [[ -d "$ROOT/assets/logos" ]]; then
@@ -130,15 +133,15 @@ codesign --force --deep --sign - "$APP_DIR"
 
 if [[ "$INSTALL_CLI_LINK" -eq 1 ]]; then
   mkdir -p "${HOME}/.local/bin"
-  ln -sf "$MACOS_DIR/brim-cli" "${HOME}/.local/bin/brim-cli"
-  echo "==> Linked ~/.local/bin/brim-cli -> $MACOS_DIR/brim-cli"
+  ln -sf "$MACOS_DIR/skive-cli" "${HOME}/.local/bin/skive-cli"
+  echo "==> Linked ~/.local/bin/skive-cli -> $MACOS_DIR/skive-cli"
 fi
 
 echo ""
-echo "Installed Brim to: $APP_DIR"
-echo "Test CLI discovery: \"$MACOS_DIR/brim-cli\" doctor"
+echo "Installed Skive to: $APP_DIR"
+echo "Test CLI discovery: \"$MACOS_DIR/skive-cli\" doctor"
 
 if [[ "$LAUNCH_AFTER" -eq 1 ]]; then
-  echo "==> Launching Brim..."
+  echo "==> Launching Skive..."
   open "$APP_DIR"
 fi

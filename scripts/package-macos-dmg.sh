@@ -50,7 +50,7 @@ while [[ $# -gt 0 ]]; do
       cat <<'EOF'
 Usage: scripts/package-macos-dmg.sh [options]
 
-Packages Brim.app and creates a styled, compressed macOS .dmg + .sha256 checksum.
+Packages Skive.app and creates a styled, compressed macOS .dmg + .sha256 checksum.
 
 Options:
   --arch <mode>         universal | host | arm64 | x86_64 (default: universal)
@@ -84,7 +84,7 @@ done
 
 if [[ -z "$VERSION" ]]; then
   VERSION="$(awk -F'"' '/^version *= *"/ {print $2; exit}' "$ROOT/Cargo.toml")"
-  VERSION="${VERSION:-0.3.0}"
+  VERSION="${VERSION:-0.4.0}"
 fi
 
 HOST_ARCH="$(uname -m)"
@@ -98,7 +98,7 @@ build_icns() {
   local src_png="$1"
   local out_icns="$2"
   local tmp_iconset
-  tmp_iconset="$(mktemp -d "${TMPDIR:-/tmp}/brim-dmg-iconset.XXXXXX")"
+  tmp_iconset="$(mktemp -d "${TMPDIR:-/tmp}/skive-dmg-iconset.XXXXXX")"
   local iconset_dir="$tmp_iconset/AppIcon.iconset"
   mkdir -p "$iconset_dir"
 
@@ -123,7 +123,7 @@ ensure_rust_target() {
   fi
 }
 
-STAGE_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/brim-dmg-stage.XXXXXX")"
+STAGE_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/skive-dmg-stage.XXXXXX")"
 MOUNT_DEVICE=""
 VOLUME_DIR=""
 cleanup() {
@@ -136,7 +136,7 @@ cleanup() {
 trap cleanup EXIT
 
 DMG_STAGE="$STAGE_ROOT/dmg"
-APP_DIR="$DMG_STAGE/Brim.app"
+APP_DIR="$DMG_STAGE/Skive.app"
 CONTENTS_DIR="$APP_DIR/Contents"
 MACOS_DIR="$CONTENTS_DIR/MacOS"
 RESOURCES_DIR="$CONTENTS_DIR/Resources"
@@ -144,34 +144,34 @@ RESOURCES_DIR="$CONTENTS_DIR/Resources"
 mkdir -p "$MACOS_DIR" "$RESOURCES_DIR/logos" "$OUT_DIR"
 
 if [[ "$ARCH_MODE" == "universal" ]]; then
-  if [[ -n "${BRIM_CLI_BIN:-}" && -x "${BRIM_CLI_BIN:-}" ]]; then
-    echo "==> Using prebuilt brim-cli from BRIM_CLI_BIN..."
-    cp "$BRIM_CLI_BIN" "$MACOS_DIR/brim-cli"
+  if [[ -n "${SKIVE_CLI_BIN:-}" && -x "${SKIVE_CLI_BIN:-}" ]]; then
+    echo "==> Using prebuilt skive-cli from SKIVE_CLI_BIN..."
+    cp "$SKIVE_CLI_BIN" "$MACOS_DIR/skive-cli"
   else
-    echo "==> Building Universal (arm64 + x86_64) brim-cli..."
+    echo "==> Building Universal (arm64 + x86_64) skive-cli..."
     ensure_rust_target "aarch64-apple-darwin"
     ensure_rust_target "x86_64-apple-darwin"
 
-    (cd "$ROOT" && cargo build --release --target aarch64-apple-darwin -p brim-cli)
-    (cd "$ROOT" && cargo build --release --target x86_64-apple-darwin -p brim-cli)
+    (cd "$ROOT" && cargo build --release --target aarch64-apple-darwin -p skive-cli)
+    (cd "$ROOT" && cargo build --release --target x86_64-apple-darwin -p skive-cli)
 
     lipo -create \
-      "$CARGO_OUT_BASE/aarch64-apple-darwin/release/brim-cli" \
-      "$CARGO_OUT_BASE/x86_64-apple-darwin/release/brim-cli" \
-      -output "$MACOS_DIR/brim-cli"
+      "$CARGO_OUT_BASE/aarch64-apple-darwin/release/skive-cli" \
+      "$CARGO_OUT_BASE/x86_64-apple-darwin/release/skive-cli" \
+      -output "$MACOS_DIR/skive-cli"
   fi
 
-  echo "==> Building Universal (arm64 + x86_64) Brim..."
-  swift build --package-path "$ROOT/macos" -c release --arch arm64 --product Brim
+  echo "==> Building Universal (arm64 + x86_64) Skive..."
+  swift build --package-path "$ROOT/macos" -c release --arch arm64 --product Skive
   ARM_BIN_DIR="$(swift build --package-path "$ROOT/macos" -c release --arch arm64 --show-bin-path)"
 
-  swift build --package-path "$ROOT/macos" -c release --arch x86_64 --product Brim
+  swift build --package-path "$ROOT/macos" -c release --arch x86_64 --product Skive
   X64_BIN_DIR="$(swift build --package-path "$ROOT/macos" -c release --arch x86_64 --show-bin-path)"
 
   lipo -create \
-    "$ARM_BIN_DIR/Brim" \
-    "$X64_BIN_DIR/Brim" \
-    -output "$MACOS_DIR/Brim"
+    "$ARM_BIN_DIR/Skive" \
+    "$X64_BIN_DIR/Skive" \
+    -output "$MACOS_DIR/Skive"
 
   DMG_ARCH_LABEL="universal"
 else
@@ -192,31 +192,31 @@ else
       ;;
   esac
 
-  echo "==> Building $DMG_ARCH_LABEL brim-cli..."
+  echo "==> Building $DMG_ARCH_LABEL skive-cli..."
   ensure_rust_target "$RUST_TRIPLE"
-  (cd "$ROOT" && cargo build --release --target "$RUST_TRIPLE" -p brim-cli)
-  cp "$CARGO_OUT_BASE/$RUST_TRIPLE/release/brim-cli" "$MACOS_DIR/brim-cli"
+  (cd "$ROOT" && cargo build --release --target "$RUST_TRIPLE" -p skive-cli)
+  cp "$CARGO_OUT_BASE/$RUST_TRIPLE/release/skive-cli" "$MACOS_DIR/skive-cli"
 
-  echo "==> Building $DMG_ARCH_LABEL Brim..."
-  swift build --package-path "$ROOT/macos" -c release --arch "$SWIFT_ARCH" --product Brim
+  echo "==> Building $DMG_ARCH_LABEL Skive..."
+  swift build --package-path "$ROOT/macos" -c release --arch "$SWIFT_ARCH" --product Skive
   SWIFT_BIN_DIR="$(swift build --package-path "$ROOT/macos" -c release --arch "$SWIFT_ARCH" --show-bin-path)"
-  cp "$SWIFT_BIN_DIR/Brim" "$MACOS_DIR/Brim"
+  cp "$SWIFT_BIN_DIR/Skive" "$MACOS_DIR/Skive"
 fi
 
-chmod +x "$MACOS_DIR/Brim" "$MACOS_DIR/brim-cli"
+chmod +x "$MACOS_DIR/Skive" "$MACOS_DIR/skive-cli"
 cp "$ROOT/macos/Resources/Info.plist" "$CONTENTS_DIR/Info.plist"
 printf 'APPL????' > "$CONTENTS_DIR/PkgInfo"
 
-if [[ -f "$ROOT/assets/brand/brim-icon-128.png" ]] && command -v sips >/dev/null 2>&1 && command -v iconutil >/dev/null 2>&1; then
+if [[ -f "$ROOT/assets/brand/skive-icon-128.png" ]] && command -v sips >/dev/null 2>&1 && command -v iconutil >/dev/null 2>&1; then
   echo "==> Generating AppIcon.icns..."
-  build_icns "$ROOT/assets/brand/brim-icon-128.png" "$RESOURCES_DIR/AppIcon.icns"
+  build_icns "$ROOT/assets/brand/skive-icon-128.png" "$RESOURCES_DIR/AppIcon.icns"
 fi
 
 if [[ -d "$ROOT/assets/logos" ]]; then
   cp "$ROOT/assets/logos/"*.png "$RESOURCES_DIR/logos/" 2>/dev/null || true
 fi
 
-echo "==> Codesigning Brim.app ($SIGN_IDENTITY)..."
+echo "==> Codesigning Skive.app ($SIGN_IDENTITY)..."
 codesign --force --deep --sign "$SIGN_IDENTITY" "$APP_DIR"
 
 ln -s /Applications "$DMG_STAGE/Applications"
@@ -238,9 +238,9 @@ fi
 
 if [[ -z "$DMG_NAME" ]]; then
   if [[ "$DMG_ARCH_LABEL" == "universal" ]]; then
-    DMG_NAME="Brim-macOS-Universal.dmg"
+    DMG_NAME="Skive-macOS-Universal.dmg"
   else
-    DMG_NAME="Brim-${VERSION}-macos-${DMG_ARCH_LABEL}.dmg"
+    DMG_NAME="Skive-${VERSION}-macos-${DMG_ARCH_LABEL}.dmg"
   fi
 fi
 
@@ -249,11 +249,11 @@ rm -f "$DMG_PATH" "${DMG_PATH}.sha256"
 
 STAGE_MB="$(du -sm "$DMG_STAGE" | awk '{print $1}')"
 DMG_SIZE_MB=$((STAGE_MB + 32))
-RW_DMG="$STAGE_ROOT/Brim-rw.dmg"
+RW_DMG="$STAGE_ROOT/Skive-rw.dmg"
 
 echo "==> Creating temporary writable DMG (${DMG_SIZE_MB} MB)..."
 hdiutil create \
-  -volname "Brim" \
+  -volname "Skive" \
   -srcfolder "$DMG_STAGE" \
   -ov \
   -format UDRW \
@@ -300,7 +300,7 @@ with timeout of 30 seconds
       set icon size of viewOptions to 96
       set text size of viewOptions to 13
       $BG_APPLESCRIPT
-      set position of item "Brim.app" of container window to {178, 200}
+      set position of item "Skive.app" of container window to {178, 200}
       set position of item "Applications" of container window to {482, 200}
       close
       open

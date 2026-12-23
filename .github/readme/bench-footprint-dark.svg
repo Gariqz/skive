@@ -1,101 +1,101 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="572" viewBox="0 0 920 572" role="img" aria-labelledby="brim-bench-footprint-dark-title brim-bench-footprint-dark-desc">
-  <title id="brim-bench-footprint-dark-title">Package, disk, and process footprint (Windows x64)</title>
-  <desc id="brim-bench-footprint-dark-desc">Horizontal comparison chart of installed on-disk size, download size, and Win32 process tree resource counts across measured Windows quota monitors.</desc>
-  <rect x="0" y="0" width="920" height="572" fill="#0D1117"/>
-  <rect x="16" y="16" width="888" height="540" rx="16" fill="#141822" stroke="#2B3242" stroke-width="1"/>
-  <text x="40" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="18" font-weight="600" fill="#F5F5F7">Package, disk, and process footprint (Windows x64)</text>
-  <text x="40" y="76" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="12" font-weight="400" fill="#A3A9B8">Extracted on-disk size vs. release download alongside idle process, thread, and handle counts</text>
-  <rect x="780" y="46" width="10" height="10" rx="3" fill="#58637A" fill-opacity="0.44"/>
-  <text x="796" y="55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="500" fill="#A3A9B8">Download size</text>
-  <rect x="693" y="46" width="10" height="10" rx="3" fill="#58637A"/>
-  <text x="709" y="55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="500" fill="#A3A9B8">Peer disk</text>
-  <rect x="605" y="46" width="10" height="10" rx="3" fill="#2AC4D6"/>
-  <text x="621" y="55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="500" fill="#A3A9B8">Brim disk</text>
-  <line x1="40" y1="92" x2="880" y2="92" stroke="#232938" stroke-width="1"/>
-  <text x="48" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="500" fill="#828A9C">Application</text>
-  <text x="312" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="500" fill="#828A9C">On-Disk &amp; Download (MB)</text>
-  <text x="872" y="112" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="500" fill="#828A9C">Disk / Download · Process Tree</text>
-  <line x1="312" y1="120" x2="312" y2="484" stroke="#232938" stroke-width="1"/>
-  <line x1="377" y1="120" x2="377" y2="484" stroke="#232938" stroke-width="1"/>
-  <line x1="442" y1="120" x2="442" y2="484" stroke="#232938" stroke-width="1"/>
-  <line x1="507" y1="120" x2="507" y2="484" stroke="#232938" stroke-width="1"/>
-  <line x1="572" y1="120" x2="572" y2="484" stroke="#232938" stroke-width="1"/>
-  <rect x="32" y="124" width="856" height="56" rx="10" fill="#2AC4D6" fill-opacity="0.065" stroke="#2AC4D6" stroke-opacity="0.24" stroke-width="1"/>
-  <text x="48" y="145" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600" fill="#F5F5F7">Brim<tspan dx="6" font-size="11" font-weight="400" fill="#828A9C">v0.3.0</tspan></text>
-  <text x="48" y="164" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#A3A9B8">Rust + Win32 Direct2D / DirectWrite</text>
-  <rect x="312" y="137" width="7" height="10" rx="3" fill="#2AC4D6"/>
-  <rect x="312" y="151" width="3.4" height="6" rx="3" fill="#2AC4D6" fill-opacity="0.4"/>
-  <text x="872" y="145" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="12" style="font-variant-numeric: tabular-nums;"><tspan font-weight="600" fill="#2AC4D6">5.38 MB</tspan><tspan font-weight="400" fill="#828A9C"> disk · </tspan><tspan font-weight="500" fill="#A3A9B8">2.60 MB</tspan><tspan font-weight="400" fill="#828A9C"> zip (5 files)</tspan></text>
-  <rect x="654" y="152" width="50" height="20" rx="10" fill="#2AC4D6" fill-opacity="0.11" stroke="#2AC4D6" stroke-opacity="0.36" stroke-width="1"/>
-  <text x="679" y="165.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#2AC4D6" style="font-variant-numeric: tabular-nums;">1 proc</text>
-  <rect x="710" y="152" width="74" height="20" rx="10" fill="#2AC4D6" fill-opacity="0.11" stroke="#2AC4D6" stroke-opacity="0.36" stroke-width="1"/>
-  <text x="747" y="165.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#2AC4D6" style="font-variant-numeric: tabular-nums;">17 threads</text>
-  <rect x="790" y="152" width="82" height="20" rx="10" fill="#2AC4D6" fill-opacity="0.11" stroke="#2AC4D6" stroke-opacity="0.36" stroke-width="1"/>
-  <text x="831" y="165.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#2AC4D6" style="font-variant-numeric: tabular-nums;">218 handles</text>
-  <text x="48" y="205" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="500" fill="#F5F5F7">Claude Account Switcher<tspan dx="6" font-size="11" font-weight="400" fill="#828A9C">v0.7.0</tspan></text>
-  <text x="48" y="224" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#A3A9B8">Go Native Tray</text>
-  <rect x="312" y="197" width="10" height="10" rx="3" fill="#58637A"/>
-  <rect x="312" y="211" width="10" height="6" rx="3" fill="#58637A" fill-opacity="0.44"/>
-  <text x="872" y="205" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="12" style="font-variant-numeric: tabular-nums;"><tspan font-weight="600" fill="#F5F5F7">7.71 MB</tspan><tspan font-weight="400" fill="#828A9C"> disk · </tspan><tspan font-weight="500" fill="#A3A9B8">7.71 MB</tspan><tspan font-weight="400" fill="#828A9C"> exe (1 file)</tspan></text>
-  <rect x="660" y="212" width="50" height="20" rx="10" fill="#1A202C" stroke="#2B3242" stroke-width="1"/>
-  <text x="685" y="225.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A3A9B8" style="font-variant-numeric: tabular-nums;">1 proc</text>
-  <rect x="716" y="212" width="68" height="20" rx="10" fill="#1A202C" stroke="#2B3242" stroke-width="1"/>
-  <text x="750" y="225.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A3A9B8" style="font-variant-numeric: tabular-nums;">7 threads</text>
-  <rect x="790" y="212" width="82" height="20" rx="10" fill="#1A202C" stroke="#2B3242" stroke-width="1"/>
-  <text x="831" y="225.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A3A9B8" style="font-variant-numeric: tabular-nums;">178 handles</text>
-  <line x1="48" y1="242" x2="872" y2="242" stroke="#232938" stroke-width="1"/>
-  <text x="48" y="265" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="500" fill="#F5F5F7">Quota Usage Monitor<tspan dx="6" font-size="11" font-weight="400" fill="#828A9C">v2026.10.2</tspan></text>
-  <text x="48" y="284" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#A3A9B8">Rust + Win32 / WinUI 3</text>
-  <rect x="312" y="257" width="31.9" height="10" rx="3" fill="#58637A"/>
-  <rect x="312" y="271" width="31.9" height="6" rx="3" fill="#58637A" fill-opacity="0.44"/>
-  <text x="872" y="265" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="12" style="font-variant-numeric: tabular-nums;"><tspan font-weight="600" fill="#F5F5F7">24.51 MB</tspan><tspan font-weight="400" fill="#828A9C"> disk · </tspan><tspan font-weight="500" fill="#A3A9B8">24.51 MB</tspan><tspan font-weight="400" fill="#828A9C"> exe (1 file)</tspan></text>
-  <rect x="654" y="272" width="50" height="20" rx="10" fill="#1A202C" stroke="#2B3242" stroke-width="1"/>
-  <text x="679" y="285.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A3A9B8" style="font-variant-numeric: tabular-nums;">1 proc</text>
-  <rect x="710" y="272" width="74" height="20" rx="10" fill="#1A202C" stroke="#2B3242" stroke-width="1"/>
-  <text x="747" y="285.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A3A9B8" style="font-variant-numeric: tabular-nums;">10 threads</text>
-  <rect x="790" y="272" width="82" height="20" rx="10" fill="#1A202C" stroke="#2B3242" stroke-width="1"/>
-  <text x="831" y="285.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A3A9B8" style="font-variant-numeric: tabular-nums;">276 handles</text>
-  <line x1="48" y1="302" x2="872" y2="302" stroke="#232938" stroke-width="1"/>
-  <text x="48" y="325" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="500" fill="#F5F5F7">Win-CodexBar<tspan dx="6" font-size="11" font-weight="400" fill="#828A9C">v0.70.0</tspan></text>
-  <text x="48" y="344" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#A3A9B8">Rust + Tauri 2 (WebView2)</text>
-  <rect x="312" y="317" width="50.9" height="10" rx="3" fill="#58637A"/>
-  <rect x="312" y="331" width="50.9" height="6" rx="3" fill="#58637A" fill-opacity="0.44"/>
-  <text x="872" y="325" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="12" style="font-variant-numeric: tabular-nums;"><tspan font-weight="600" fill="#F5F5F7">39.13 MB</tspan><tspan font-weight="400" fill="#828A9C"> disk · </tspan><tspan font-weight="500" fill="#A3A9B8">39.13 MB</tspan><tspan font-weight="400" fill="#828A9C"> exe (23 files)</tspan></text>
-  <rect x="632" y="332" width="56" height="20" rx="10" fill="#1A202C" stroke="#2B3242" stroke-width="1"/>
-  <text x="660" y="345.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A3A9B8" style="font-variant-numeric: tabular-nums;">8 procs</text>
-  <rect x="694" y="332" width="80" height="20" rx="10" fill="#1A202C" stroke="#2B3242" stroke-width="1"/>
-  <text x="734" y="345.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A3A9B8" style="font-variant-numeric: tabular-nums;">261 threads</text>
-  <rect x="780" y="332" width="92" height="20" rx="10" fill="#1A202C" stroke="#2B3242" stroke-width="1"/>
-  <text x="826" y="345.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A3A9B8" style="font-variant-numeric: tabular-nums;">4,065 handles</text>
-  <line x1="48" y1="362" x2="872" y2="362" stroke="#232938" stroke-width="1"/>
-  <text x="48" y="385" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="500" fill="#F5F5F7">Costats<tspan dx="6" font-size="11" font-weight="400" fill="#828A9C">v1.4.6</tspan></text>
-  <text x="48" y="404" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#A3A9B8">C# / .NET 10 WPF</text>
-  <rect x="312" y="377" width="82.4" height="10" rx="3" fill="#58637A"/>
-  <rect x="312" y="391" width="75.3" height="6" rx="3" fill="#58637A" fill-opacity="0.44"/>
-  <text x="872" y="385" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="12" style="font-variant-numeric: tabular-nums;"><tspan font-weight="600" fill="#F5F5F7">63.35 MB</tspan><tspan font-weight="400" fill="#828A9C"> disk · </tspan><tspan font-weight="500" fill="#A3A9B8">57.90 MB</tspan><tspan font-weight="400" fill="#828A9C"> zip (4 files)</tspan></text>
-  <rect x="654" y="392" width="50" height="20" rx="10" fill="#1A202C" stroke="#2B3242" stroke-width="1"/>
-  <text x="679" y="405.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A3A9B8" style="font-variant-numeric: tabular-nums;">1 proc</text>
-  <rect x="710" y="392" width="74" height="20" rx="10" fill="#1A202C" stroke="#2B3242" stroke-width="1"/>
-  <text x="747" y="405.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A3A9B8" style="font-variant-numeric: tabular-nums;">22 threads</text>
-  <rect x="790" y="392" width="82" height="20" rx="10" fill="#1A202C" stroke="#2B3242" stroke-width="1"/>
-  <text x="831" y="405.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A3A9B8" style="font-variant-numeric: tabular-nums;">784 handles</text>
-  <line x1="48" y1="422" x2="872" y2="422" stroke="#232938" stroke-width="1"/>
-  <text x="48" y="445" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="500" fill="#F5F5F7">CodexBar for Windows<tspan dx="6" font-size="11" font-weight="400" fill="#828A9C">v0.25.8</tspan></text>
-  <text x="48" y="464" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#A3A9B8">C# / .NET + WinUI 3</text>
-  <rect x="312" y="437" width="217.6" height="10" rx="3" fill="#58637A"/>
-  <rect x="312" y="451" width="85.8" height="6" rx="3" fill="#58637A" fill-opacity="0.44"/>
-  <text x="872" y="445" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="12" style="font-variant-numeric: tabular-nums;"><tspan font-weight="600" fill="#F5F5F7">167.39 MB</tspan><tspan font-weight="400" fill="#828A9C"> disk · </tspan><tspan font-weight="500" fill="#A3A9B8">66.03 MB</tspan><tspan font-weight="400" fill="#828A9C"> zip (459 files)</tspan></text>
-  <rect x="654" y="452" width="50" height="20" rx="10" fill="#1A202C" stroke="#2B3242" stroke-width="1"/>
-  <text x="679" y="465.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A3A9B8" style="font-variant-numeric: tabular-nums;">1 proc</text>
-  <rect x="710" y="452" width="74" height="20" rx="10" fill="#1A202C" stroke="#2B3242" stroke-width="1"/>
-  <text x="747" y="465.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A3A9B8" style="font-variant-numeric: tabular-nums;">58 threads</text>
-  <rect x="790" y="452" width="82" height="20" rx="10" fill="#1A202C" stroke="#2B3242" stroke-width="1"/>
-  <text x="831" y="465.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A3A9B8" style="font-variant-numeric: tabular-nums;">947 handles</text>
-  <text x="312" y="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#828A9C" style="font-variant-numeric: tabular-nums;">0</text>
-  <text x="377" y="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#828A9C" style="font-variant-numeric: tabular-nums;">50</text>
-  <text x="442" y="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#828A9C" style="font-variant-numeric: tabular-nums;">100</text>
-  <text x="507" y="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#828A9C" style="font-variant-numeric: tabular-nums;">150</text>
-  <text x="572" y="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#828A9C" style="font-variant-numeric: tabular-nums;">200 MB</text>
-  <line x1="40" y1="516" x2="880" y2="516" stroke="#232938" stroke-width="1"/>
-  <text x="40" y="540" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#828A9C" style="font-variant-numeric: tabular-nums;">AMD Ryzen 7 9700X · Windows 11 Pro · 3×60s median (500 ms interval) · Full recursive Win32 process tree</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="572" viewBox="0 0 920 572" role="img" aria-labelledby="skive-bench-footprint-dark-title skive-bench-footprint-dark-desc">
+  <title id="skive-bench-footprint-dark-title">Package, disk, and process footprint (Windows x64)</title>
+  <desc id="skive-bench-footprint-dark-desc">Horizontal comparison chart of installed on-disk size, download size, and Win32 process tree resource counts across measured Windows quota monitors.</desc>
+  <rect x="0" y="0" width="920" height="572" fill="#090B0E"/>
+  <rect x="16" y="16" width="888" height="540" rx="16" fill="#0F1318" stroke="#242C37" stroke-width="1"/>
+  <text x="40" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="18" font-weight="600" fill="#F4F7FA">Package, disk, and process footprint (Windows x64)</text>
+  <text x="40" y="76" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="12" font-weight="400" fill="#A8B1BE">Extracted on-disk size vs. release download alongside idle process, thread, and handle counts</text>
+  <rect x="780" y="46" width="10" height="10" rx="3" fill="#586375" fill-opacity="0.44"/>
+  <text x="796" y="55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="500" fill="#A8B1BE">Download size</text>
+  <rect x="693" y="46" width="10" height="10" rx="3" fill="#586375"/>
+  <text x="709" y="55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="500" fill="#A8B1BE">Peer disk</text>
+  <rect x="600" y="46" width="10" height="10" rx="3" fill="#22D3EE"/>
+  <text x="616" y="55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="500" fill="#A8B1BE">Skive disk</text>
+  <line x1="40" y1="92" x2="880" y2="92" stroke="#1D242E" stroke-width="1"/>
+  <text x="48" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="500" fill="#7E8898">Application</text>
+  <text x="312" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="500" fill="#7E8898">On-Disk &amp; Download (MB)</text>
+  <text x="872" y="112" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="500" fill="#7E8898">Disk / Download · Process Tree</text>
+  <line x1="312" y1="120" x2="312" y2="484" stroke="#1D242E" stroke-width="1"/>
+  <line x1="377" y1="120" x2="377" y2="484" stroke="#1D242E" stroke-width="1"/>
+  <line x1="442" y1="120" x2="442" y2="484" stroke="#1D242E" stroke-width="1"/>
+  <line x1="507" y1="120" x2="507" y2="484" stroke="#1D242E" stroke-width="1"/>
+  <line x1="572" y1="120" x2="572" y2="484" stroke="#1D242E" stroke-width="1"/>
+  <rect x="32" y="124" width="856" height="56" rx="10" fill="#22D3EE" fill-opacity="0.06" stroke="#22D3EE" stroke-opacity="0.28" stroke-width="1"/>
+  <text x="48" y="145" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600" fill="#F4F7FA">Skive<tspan dx="6" font-size="11" font-weight="400" fill="#7E8898">v0.4.0</tspan></text>
+  <text x="48" y="164" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#A8B1BE">Rust + Win32 Native (Zero-WARP)</text>
+  <rect x="312" y="137" width="3" height="10" rx="3" fill="#22D3EE"/>
+  <rect x="312" y="151" width="3" height="6" rx="3" fill="#22D3EE" fill-opacity="0.42"/>
+  <text x="872" y="145" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="12" style="font-variant-numeric: tabular-nums;"><tspan font-weight="600" fill="#22D3EE">1.84 MB</tspan><tspan font-weight="400" fill="#7E8898"> disk · </tspan><tspan font-weight="500" fill="#A8B1BE">0.94 MB</tspan><tspan font-weight="400" fill="#7E8898"> zip (5 files)</tspan></text>
+  <rect x="660" y="152" width="50" height="20" rx="10" fill="#22D3EE" fill-opacity="0.1" stroke="#22D3EE" stroke-opacity="0.36" stroke-width="1"/>
+  <text x="685" y="165.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#22D3EE" style="font-variant-numeric: tabular-nums;">1 proc</text>
+  <rect x="716" y="152" width="68" height="20" rx="10" fill="#22D3EE" fill-opacity="0.1" stroke="#22D3EE" stroke-opacity="0.36" stroke-width="1"/>
+  <text x="750" y="165.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#22D3EE" style="font-variant-numeric: tabular-nums;">9 threads</text>
+  <rect x="790" y="152" width="82" height="20" rx="10" fill="#22D3EE" fill-opacity="0.1" stroke="#22D3EE" stroke-opacity="0.36" stroke-width="1"/>
+  <text x="831" y="165.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#22D3EE" style="font-variant-numeric: tabular-nums;">318 handles</text>
+  <text x="48" y="205" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="500" fill="#F4F7FA">Claude Account Switcher<tspan dx="6" font-size="11" font-weight="400" fill="#7E8898">v0.7.0</tspan></text>
+  <text x="48" y="224" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#A8B1BE">Go Native Tray</text>
+  <rect x="312" y="197" width="10" height="10" rx="3" fill="#586375"/>
+  <rect x="312" y="211" width="10" height="6" rx="3" fill="#586375" fill-opacity="0.44"/>
+  <text x="872" y="205" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="12" style="font-variant-numeric: tabular-nums;"><tspan font-weight="600" fill="#F4F7FA">7.71 MB</tspan><tspan font-weight="400" fill="#7E8898"> disk · </tspan><tspan font-weight="500" fill="#A8B1BE">7.71 MB</tspan><tspan font-weight="400" fill="#7E8898"> exe (1 file)</tspan></text>
+  <rect x="660" y="212" width="50" height="20" rx="10" fill="#151A22" stroke="#242C37" stroke-width="1"/>
+  <text x="685" y="225.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A8B1BE" style="font-variant-numeric: tabular-nums;">1 proc</text>
+  <rect x="716" y="212" width="68" height="20" rx="10" fill="#151A22" stroke="#242C37" stroke-width="1"/>
+  <text x="750" y="225.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A8B1BE" style="font-variant-numeric: tabular-nums;">7 threads</text>
+  <rect x="790" y="212" width="82" height="20" rx="10" fill="#151A22" stroke="#242C37" stroke-width="1"/>
+  <text x="831" y="225.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A8B1BE" style="font-variant-numeric: tabular-nums;">178 handles</text>
+  <line x1="48" y1="242" x2="872" y2="242" stroke="#1D242E" stroke-width="1"/>
+  <text x="48" y="265" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="500" fill="#F4F7FA">Quota Usage Monitor<tspan dx="6" font-size="11" font-weight="400" fill="#7E8898">v2026.10.2</tspan></text>
+  <text x="48" y="284" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#A8B1BE">Rust + Win32 / WinUI 3</text>
+  <rect x="312" y="257" width="31.9" height="10" rx="3" fill="#586375"/>
+  <rect x="312" y="271" width="31.9" height="6" rx="3" fill="#586375" fill-opacity="0.44"/>
+  <text x="872" y="265" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="12" style="font-variant-numeric: tabular-nums;"><tspan font-weight="600" fill="#F4F7FA">24.51 MB</tspan><tspan font-weight="400" fill="#7E8898"> disk · </tspan><tspan font-weight="500" fill="#A8B1BE">24.51 MB</tspan><tspan font-weight="400" fill="#7E8898"> exe (1 file)</tspan></text>
+  <rect x="654" y="272" width="50" height="20" rx="10" fill="#151A22" stroke="#242C37" stroke-width="1"/>
+  <text x="679" y="285.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A8B1BE" style="font-variant-numeric: tabular-nums;">1 proc</text>
+  <rect x="710" y="272" width="74" height="20" rx="10" fill="#151A22" stroke="#242C37" stroke-width="1"/>
+  <text x="747" y="285.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A8B1BE" style="font-variant-numeric: tabular-nums;">10 threads</text>
+  <rect x="790" y="272" width="82" height="20" rx="10" fill="#151A22" stroke="#242C37" stroke-width="1"/>
+  <text x="831" y="285.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A8B1BE" style="font-variant-numeric: tabular-nums;">276 handles</text>
+  <line x1="48" y1="302" x2="872" y2="302" stroke="#1D242E" stroke-width="1"/>
+  <text x="48" y="325" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="500" fill="#F4F7FA">Win-CodexBar<tspan dx="6" font-size="11" font-weight="400" fill="#7E8898">v0.70.0</tspan></text>
+  <text x="48" y="344" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#A8B1BE">Rust + Tauri 2 (WebView2)</text>
+  <rect x="312" y="317" width="50.9" height="10" rx="3" fill="#586375"/>
+  <rect x="312" y="331" width="50.9" height="6" rx="3" fill="#586375" fill-opacity="0.44"/>
+  <text x="872" y="325" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="12" style="font-variant-numeric: tabular-nums;"><tspan font-weight="600" fill="#F4F7FA">39.13 MB</tspan><tspan font-weight="400" fill="#7E8898"> disk · </tspan><tspan font-weight="500" fill="#A8B1BE">39.13 MB</tspan><tspan font-weight="400" fill="#7E8898"> exe (23 files)</tspan></text>
+  <rect x="632" y="332" width="56" height="20" rx="10" fill="#151A22" stroke="#242C37" stroke-width="1"/>
+  <text x="660" y="345.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A8B1BE" style="font-variant-numeric: tabular-nums;">8 procs</text>
+  <rect x="694" y="332" width="80" height="20" rx="10" fill="#151A22" stroke="#242C37" stroke-width="1"/>
+  <text x="734" y="345.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A8B1BE" style="font-variant-numeric: tabular-nums;">261 threads</text>
+  <rect x="780" y="332" width="92" height="20" rx="10" fill="#151A22" stroke="#242C37" stroke-width="1"/>
+  <text x="826" y="345.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A8B1BE" style="font-variant-numeric: tabular-nums;">4,065 handles</text>
+  <line x1="48" y1="362" x2="872" y2="362" stroke="#1D242E" stroke-width="1"/>
+  <text x="48" y="385" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="500" fill="#F4F7FA">Costats<tspan dx="6" font-size="11" font-weight="400" fill="#7E8898">v1.4.6</tspan></text>
+  <text x="48" y="404" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#A8B1BE">C# / .NET 10 WPF</text>
+  <rect x="312" y="377" width="82.4" height="10" rx="3" fill="#586375"/>
+  <rect x="312" y="391" width="75.3" height="6" rx="3" fill="#586375" fill-opacity="0.44"/>
+  <text x="872" y="385" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="12" style="font-variant-numeric: tabular-nums;"><tspan font-weight="600" fill="#F4F7FA">63.35 MB</tspan><tspan font-weight="400" fill="#7E8898"> disk · </tspan><tspan font-weight="500" fill="#A8B1BE">57.90 MB</tspan><tspan font-weight="400" fill="#7E8898"> zip (4 files)</tspan></text>
+  <rect x="654" y="392" width="50" height="20" rx="10" fill="#151A22" stroke="#242C37" stroke-width="1"/>
+  <text x="679" y="405.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A8B1BE" style="font-variant-numeric: tabular-nums;">1 proc</text>
+  <rect x="710" y="392" width="74" height="20" rx="10" fill="#151A22" stroke="#242C37" stroke-width="1"/>
+  <text x="747" y="405.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A8B1BE" style="font-variant-numeric: tabular-nums;">22 threads</text>
+  <rect x="790" y="392" width="82" height="20" rx="10" fill="#151A22" stroke="#242C37" stroke-width="1"/>
+  <text x="831" y="405.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A8B1BE" style="font-variant-numeric: tabular-nums;">784 handles</text>
+  <line x1="48" y1="422" x2="872" y2="422" stroke="#1D242E" stroke-width="1"/>
+  <text x="48" y="445" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="500" fill="#F4F7FA">CodexBar for Windows<tspan dx="6" font-size="11" font-weight="400" fill="#7E8898">v0.25.8</tspan></text>
+  <text x="48" y="464" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#A8B1BE">C# / .NET + WinUI 3</text>
+  <rect x="312" y="437" width="217.6" height="10" rx="3" fill="#586375"/>
+  <rect x="312" y="451" width="85.8" height="6" rx="3" fill="#586375" fill-opacity="0.44"/>
+  <text x="872" y="445" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="12" style="font-variant-numeric: tabular-nums;"><tspan font-weight="600" fill="#F4F7FA">167.39 MB</tspan><tspan font-weight="400" fill="#7E8898"> disk · </tspan><tspan font-weight="500" fill="#A8B1BE">66.03 MB</tspan><tspan font-weight="400" fill="#7E8898"> zip (459 files)</tspan></text>
+  <rect x="654" y="452" width="50" height="20" rx="10" fill="#151A22" stroke="#242C37" stroke-width="1"/>
+  <text x="679" y="465.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A8B1BE" style="font-variant-numeric: tabular-nums;">1 proc</text>
+  <rect x="710" y="452" width="74" height="20" rx="10" fill="#151A22" stroke="#242C37" stroke-width="1"/>
+  <text x="747" y="465.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A8B1BE" style="font-variant-numeric: tabular-nums;">58 threads</text>
+  <rect x="790" y="452" width="82" height="20" rx="10" fill="#151A22" stroke="#242C37" stroke-width="1"/>
+  <text x="831" y="465.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A8B1BE" style="font-variant-numeric: tabular-nums;">947 handles</text>
+  <text x="312" y="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#7E8898" style="font-variant-numeric: tabular-nums;">0</text>
+  <text x="377" y="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#7E8898" style="font-variant-numeric: tabular-nums;">50</text>
+  <text x="442" y="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#7E8898" style="font-variant-numeric: tabular-nums;">100</text>
+  <text x="507" y="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#7E8898" style="font-variant-numeric: tabular-nums;">150</text>
+  <text x="572" y="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#7E8898" style="font-variant-numeric: tabular-nums;">200 MB</text>
+  <line x1="40" y1="516" x2="880" y2="516" stroke="#1D242E" stroke-width="1"/>
+  <text x="40" y="540" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="400" fill="#7E8898" style="font-variant-numeric: tabular-nums;">AMD Ryzen 7 9700X · Windows 11 Pro · 3×60s median (500 ms interval) · Full recursive Win32 process tree</text>
 </svg>
