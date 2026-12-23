@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "targets": [
+    {
+      "slug": "skive-macos-collapsed",
+      "display_name": "Skive (Collapsed Idle)",
+      "repo": "Gariqz/skive",
+      "version": "v0.4.0",
+      "stack": "SwiftUI + AppKit NSPanel + skive-cli",
+      "providers_supported": "15",
+      "build_local": true,
+      "expand_skive_panel": false,
+      "highlight": true
+    },
+    {
+      "slug": "skive-macos-expanded",
+      "display_name": "Skive (Expanded Active)",
+      "repo": "Gariqz/skive",
+      "version": "v0.4.0",
+      "stack": "SwiftUI + AppKit NSPanel + skive-cli",
+      "providers_supported": "15",
+      "build_local": true,
+      "expand_skive_panel": true,
+      "highlight": true
+    },
+    {
+      "slug": "ai-usage-menubar",
+      "display_name": "AI Usage Menubar",
+      "repo": "burakgon/ai-usage-menubar",
+      "version": "v0.7.0",
+      "stack": "SwiftUI + AppKit",
+      "providers_supported": "Multi-provider",
+      "download_asset": "AI-Usage.dmg",
+      "download_url": "https://github.com/burakgon/ai-usage-menubar/releases/download/v0.7.0/AI-Usage.dmg",
+      "download_bytes": 4877668,
+      "app_dir_name": "ai-usage-menubar",
+      "build_local": false,
+      "expand_skive_panel": false,
+      "highlight": false
+    },
+    {
+      "slug": "claude-usage-tracker",
+      "display_name": "Claude Usage Tracker",
+      "repo": "hamed-elfayome/Claude-Usage-Tracker",
+      "version": "v3.5.0",
+      "stack": "SwiftUI + AppKit",
+      "providers_supported": "1 (Claude)",
+      "download_asset": "Claude-Usage.zip",
+      "download_url": "https://github.com/hamed-elfayome/Claude-Usage-Tracker/releases/download/v3.5.0/Claude-Usage.zip",
+      "download_bytes": 11241797,
+      "app_dir_name": "claude-usage-tracker",
+      "build_local": false,
+      "expand_skive_panel": false,
+      "highlight": false
+    },
+    {
+      "slug": "openusage",
+      "display_name": "OpenUsage",
+      "repo": "robinebers/openusage",
+      "version": "v0.8.2",
+      "stack": "SwiftUI (Swift 6)",
+      "providers_supported": "Multi-provider",
+      "download_asset": "OpenUsage-0.8.2.dmg",
+      "download_url": "https://github.com/robinebers/openusage/releases/download/v0.8.2/OpenUsage-0.8.2.dmg",
+      "download_bytes": 20848173,
+      "app_dir_name": "openusage",
+      "build_local": false,
+      "expand_skive_panel": false,
+      "highlight": false
+    },
+    {
+      "slug": "codexbar-macos",
+      "display_name": "CodexBar",
+      "repo": "steipete/CodexBar",
+      "version": "v0.88.1",
+      "stack": "SwiftUI + AppKit + Sparkle",
+      "providers_supported": "Multi-provider",
+      "download_asset": "CodexBar-macos-universal-0.88.1.zip",
+      "download_url": "https://github.com/steipete/CodexBar/releases/download/v0.88.1/CodexBar-macos-universal-0.88.1.zip",
+      "download_bytes": 88634708,
+      "app_dir_name": "codexbar-macos",
+      "build_local": false,
+      "expand_skive_panel": false,
+      "highlight": false
+    }
+  ]
+}

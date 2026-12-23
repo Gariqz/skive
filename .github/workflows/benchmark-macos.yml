@@ -1,0 +1,77 @@
+name: macOS Benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: 'Cold-idle runs per target'
+        required: false
+        default: '3'
+        type: string
+      sample_sec:
+        description: 'Steady-state sampling seconds per run'
+        required: false
+        default: '60'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark-macos:
+    name: Apple Silicon Cold-Idle Benchmark (macos-14)
+    runs-on: macos-14
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable (arm64)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Ensure executable scripts
+        run: chmod +x benchmarks/bench-macos.sh scripts/install-macos.sh
+
+      - name: Run macOS cold-idle hardware benchmark
+        run: |
+          ./benchmarks/bench-macos.sh \
+            --runs "${{ inputs.runs || '3' }}" \
+            --warmup 15 \
+            --sample "${{ inputs.sample_sec || '60' }}" \
+            --interval-ms 500 \
+            --fetch-missing \
+            --cleanup-sandbox \
+            --out benchmarks/results-macos-arm64.json
+
+      - name: Print summary table
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("benchmarks/results-macos-arm64.json")
+          if not p.exists():
+              print("results-macos-arm64.json not produced")
+              raise SystemExit(1)
+          data = json.loads(p.read_text())
+          print("ENV:", data["environment"])
+          for t in data["targets"]:
+              s = t["summary"]
+              a = t["artifact"]
+              print(f"{t['slug']:24s} phys={s['phys_footprint_mb']['median']:6.2f}MB (p95 {s['phys_footprint_mb']['p95']:6.2f}) rss={s['rss_mb']['median']:6.2f}MB cpu={s['idle_cpu_pct']['median']:.3f}% startup={s['startup_cpu_ms']['median']:6.1f}ms procs={s['processes']['median']:.0f} thr={s['threads']['median']:.0f} fds={s['fds']['median']:.0f} dl={a['download_mb']:.2f}MB inst={a['installed_mb']:.2f}MB")
+          for ex in data.get("excluded_candidates", []):
+              print("EXCLUDED:", ex["slug"], "->", ex["reason"])
+          PY
+
+      - name: Upload macOS benchmark results artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-benchmark-results
+          path: benchmarks/results-macos-arm64.json
+          if-no-files-found: warn

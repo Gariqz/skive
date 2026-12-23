@@ -7,7 +7,13 @@ public final class SkiveAppDelegate: NSObject, NSApplicationDelegate {
     private var menuBarController: MenuBarController?
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
-        SkiveNotificationManager.shared.requestAuthorizationIfNeeded()
+        let env = ProcessInfo.processInfo.environment
+        let noPrompts = env["SKIVE_BENCH_NO_PROMPTS"] == "1"
+        let benchExpand = env["SKIVE_BENCH_EXPAND"] == "1"
+
+        if !noPrompts {
+            SkiveNotificationManager.shared.requestAuthorizationIfNeeded()
+        }
 
         let store = SkiveStore()
         let panel = FloatingPanelController(
@@ -29,6 +35,12 @@ public final class SkiveAppDelegate: NSObject, NSApplicationDelegate {
         self.menuBarController = menuBar
 
         panel.showStartupSplash()
+
+        if benchExpand {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { [weak panel] in
+                panel?.show(anchorFrame: nil)
+            }
+        }
 
         Task {
             await store.bootstrap()
